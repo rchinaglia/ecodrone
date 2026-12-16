@@ -53,6 +53,10 @@ No evaluation results yet.
 3. **Phase 3 — vision:** auto-labeled synthetic photos, detector training, sim-to-real analysis.
 4. **Phase 4 (maybe):** polished visuals and other vehicles.
 
+## Design decisions
+
+Architecture decisions are recorded as short ADRs in [docs/decisions](docs/decisions/README.md).
+
 ## How this project is built
 
 Developed with an AI pair programmer (Claude Code). Every change is reviewed and committed by the author.

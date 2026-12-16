@@ -53,6 +53,10 @@ Ainda não há resultados de avaliação.
 3. **Fase 3 — visão:** fotos sintéticas com rótulo automático, treino de detector, análise sim-to-real.
 4. **Fase 4 (talvez):** visual caprichado e outros veículos.
 
+## Decisões de projeto
+
+As decisões de arquitetura estão registradas como ADRs curtos, em inglês, em [docs/decisions](docs/decisions/README.md).
+
 ## Como este projeto é feito
 
 Desenvolvido com um par de programação de IA (Claude Code). Toda mudança é revisada e commitada pelo autor.

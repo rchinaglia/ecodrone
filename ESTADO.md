@@ -18,6 +18,8 @@ Atualizado a cada etapa. Só conteúdo técnico.
 
 ## Decisões
 
+As decisões de arquitetura têm registro completo (contexto, alternativas, consequências) em [docs/decisions](docs/decisions/README.md). A tabela abaixo é o resumo rápido.
+
 | Decisão                                                                                                                                                                                                     | Motivo                                                                                                                                                                                             | Alternativa descartada                                                                              |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | Node 24 LTS (`.nvmrc`), `engines >=22.12`                                                                                                                                                                   | 24 é a LTS ativa; 22.12 é o mínimo do Vitest 5                                                                                                                                                     | Fixar só Node 22 (em manutenção)                                                                    |
