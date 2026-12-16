@@ -8,6 +8,7 @@ Atualizado a cada etapa. Só conteúdo técnico.
 - **Etapa 2 — CI:** GitHub Actions (`.github/workflows/ci.yml`) roda tipos, lint, formatação e testes em cada push e PR, em Node 22 e 24.
 - **Etapa 3 — core:** `Rng` (xoshiro128\*\* com semente de 32 bits, `derive(label)` para fluxos independentes por subsistema, `int` sem viés, `range`, `chance`, `pick`) e `FixedClock` (tempo em milissegundos inteiros). 38 testes.
 - **Etapa 4 — core:** geometria em metros num plano local (`isPointInPolygon`, `segmentsIntersect`, `segmentIntersectsPolygon`, área, retângulos), `WorldMap` (setores, terreno por ponto via polígonos, zonas proibidas) e o mapa padrão `PANTANAL_MAP` (3 km × 2 km, setores A–F, rio, baía, capões, ninhal e pousada como zonas proibidas). 81 testes.
+- **Etapa 5 — core:** `Drone` como máquina de estados (`landed`, `taking_off`, `flying`, `landing`), cinemática simples (12 m/s horizontal, 3 m/s vertical, eixos independentes), chegada exata sem ultrapassar o alvo, `snapshot()` imutável e `CommandResult` para erros causados pelo agente. 119 testes.
 
 ## Em andamento
 
@@ -15,7 +16,7 @@ Atualizado a cada etapa. Só conteúdo técnico.
 
 ## Próximo passo
 
-- **Etapa 5 — core:** drone com estados (pousado, subindo, voando, pousando), posição, altitude e movimento por `step(dt)`.
+- **Etapa 6 — core:** vento constante com rajadas sorteadas pela semente, afetando a velocidade sobre o solo.
 
 ## Decisões
 
@@ -42,3 +43,5 @@ As decisões de arquitetura têm registro completo (contexto, alternativas, cons
 | Relógio em ticks inteiros de `stepMs`                                                                                                                                                                       | Sem deriva de ponto flutuante (36 000 × 0,1 s ≠ 3600 s em float)                                                                                                                                   | Acumular segundos em float                                                                          |
 | Plano local em metros; terreno por ponto via polígonos ordenados (ADR 0009)                                                                                                                                 | Contas e testes legíveis; jacaré perto da água dentro de qualquer setor; detecção da câmera pela vegetação onde o animal está                                                                      | Latitude/longitude; um terreno por setor; grade raster                                              |
 | Geometria de zona proibida conservadora: borda conta como dentro, caminho checado como segmento (ADR 0010)                                                                                                  | Regra de segurança não pode deixar passar voo rente à borda nem atravessando a zona                                                                                                                | Checar só o destino; borda como fora                                                                |
+| Drone cinemático como máquina de estados explícita (ADR 0011)                                                                                                                                               | Comportamento definido por uma tabela de transições testada; durações exatas; rápido e determinístico                                                                                              | Física de corpo rígido; flags soltas; teletransporte                                                |
+| Erros causados pelo agente viram valores (`CommandResult` com `code`); erros de programação lançam exceção (ADR 0012)                                                                                       | O servidor MCP repassa o resultado ao agente e as avaliações contam por código, sem confundir com bug                                                                                              | Exceção para tudo; valor de retorno para tudo                                                       |

@@ -6,3 +6,4 @@ export { FixedClock } from "./clock.js";
 export * from "./geometry.js";
 export * from "./map.js";
 export { PANTANAL_MAP } from "./pantanal-map.js";
+export * from "./drone.js";

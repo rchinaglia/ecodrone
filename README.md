@@ -34,9 +34,9 @@ pnpm check             # typecheck + lint + format check + tests
 
 ## Tests
 
-| Suite  | What it covers                                                                                                                                                                                            | Status      |
-| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
-| `core` | Seeded RNG (reference vector, determinism, derived streams, bounds), fixed-step clock, geometry (point in polygon, segment intersection, edge cases), map (sector tiling, terrain, no-fly zones on paths) | ✅ 81 tests |
+| Suite  | What it covers                                                                                                                                                                                                                                                           | Status       |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------ |
+| `core` | Seeded RNG (reference vector, determinism, derived streams, bounds), fixed-step clock, geometry (point in polygon, segment intersection, edge cases), map (sector tiling, terrain, no-fly zones on paths), drone (state machine, kinematics, exact arrival, determinism) | ✅ 119 tests |
 
 ## Results
 

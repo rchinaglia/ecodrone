@@ -34,9 +34,9 @@ pnpm check             # tipos + lint + formatação + testes
 
 ## Testes
 
-| Suíte  | O que cobre                                                                                                                                                                                                                                      | Status       |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------ |
-| `core` | Gerador aleatório com semente (vetor de referência, determinismo, fluxos derivados, limites), relógio de passo fixo, geometria (ponto em polígono, interseção de segmentos, casos de borda), mapa (setores, terreno, zonas proibidas no caminho) | ✅ 81 testes |
+| Suíte  | O que cobre                                                                                                                                                                                                                                                                                                           | Status        |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| `core` | Gerador aleatório com semente (vetor de referência, determinismo, fluxos derivados, limites), relógio de passo fixo, geometria (ponto em polígono, interseção de segmentos, casos de borda), mapa (setores, terreno, zonas proibidas no caminho), drone (máquina de estados, cinemática, chegada exata, determinismo) | ✅ 119 testes |
 
 ## Resultados
 
