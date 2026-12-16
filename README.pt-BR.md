@@ -34,9 +34,9 @@ pnpm check             # tipos + lint + formatação + testes
 
 ## Testes
 
-| Suíte  | O que cobre                 | Status |
-| ------ | --------------------------- | ------ |
-| `core` | Teste básico do repositório | ✅     |
+| Suíte  | O que cobre                                                                                                          | Status       |
+| ------ | -------------------------------------------------------------------------------------------------------------------- | ------------ |
+| `core` | Gerador aleatório com semente (vetor de referência, determinismo, fluxos derivados, limites) e relógio de passo fixo | ✅ 38 testes |
 
 ## Resultados
 

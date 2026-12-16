@@ -34,9 +34,9 @@ pnpm check             # typecheck + lint + format check + tests
 
 ## Tests
 
-| Suite  | What it covers        | Status |
-| ------ | --------------------- | ------ |
-| `core` | Repository smoke test | ✅     |
+| Suite  | What it covers                                                                           | Status      |
+| ------ | ---------------------------------------------------------------------------------------- | ----------- |
+| `core` | Seeded RNG (reference vector, determinism, derived streams, bounds) and fixed-step clock | ✅ 38 tests |
 
 ## Results
 
