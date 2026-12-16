@@ -7,6 +7,7 @@ Atualizado a cada etapa. Só conteúdo técnico.
 - **Etapa 1 — base do repositório:** monorepo pnpm (`packages/*`), TypeScript estrito, Vitest, ESLint (typescript-eslint `strictTypeChecked`), Prettier, `.gitattributes` (LF), `.editorconfig`, `.env.example`, licença MIT, README EN/PT (esqueleto), regras de lint de determinismo no `core`, pacote `@ecodrone/core` com um teste trivial.
 - **Etapa 2 — CI:** GitHub Actions (`.github/workflows/ci.yml`) roda tipos, lint, formatação e testes em cada push e PR, em Node 22 e 24.
 - **Etapa 3 — core:** `Rng` (xoshiro128\*\* com semente de 32 bits, `derive(label)` para fluxos independentes por subsistema, `int` sem viés, `range`, `chance`, `pick`) e `FixedClock` (tempo em milissegundos inteiros). 38 testes.
+- **Etapa 4 — core:** geometria em metros num plano local (`isPointInPolygon`, `segmentsIntersect`, `segmentIntersectsPolygon`, área, retângulos), `WorldMap` (setores, terreno por ponto via polígonos, zonas proibidas) e o mapa padrão `PANTANAL_MAP` (3 km × 2 km, setores A–F, rio, baía, capões, ninhal e pousada como zonas proibidas). 81 testes.
 
 ## Em andamento
 
@@ -14,7 +15,7 @@ Atualizado a cada etapa. Só conteúdo técnico.
 
 ## Próximo passo
 
-- **Etapa 4 — core:** mapa com setores A–F, terreno (água, campo, mata), zonas proibidas como polígonos e funções de geometria.
+- **Etapa 5 — core:** drone com estados (pousado, subindo, voando, pousando), posição, altitude e movimento por `step(dt)`.
 
 ## Decisões
 
@@ -39,3 +40,5 @@ As decisões de arquitetura têm registro completo (contexto, alternativas, cons
 | Teste com valores fixos da semente 42, gerados por implementação independente em Python                                                                                                                     | Qualquer mudança acidental no algoritmo quebra o teste em vez de mudar todas as missões em silêncio                                                                                                | Testar só "mesma semente, mesma sequência", que não pega mudança de algoritmo                       |
 | `int` por rejeição                                                                                                                                                                                          | Sem viés de módulo: todos os valores igualmente prováveis                                                                                                                                          | `x % n` direto                                                                                      |
 | Relógio em ticks inteiros de `stepMs`                                                                                                                                                                       | Sem deriva de ponto flutuante (36 000 × 0,1 s ≠ 3600 s em float)                                                                                                                                   | Acumular segundos em float                                                                          |
+| Plano local em metros; terreno por ponto via polígonos ordenados (ADR 0009)                                                                                                                                 | Contas e testes legíveis; jacaré perto da água dentro de qualquer setor; detecção da câmera pela vegetação onde o animal está                                                                      | Latitude/longitude; um terreno por setor; grade raster                                              |
+| Geometria de zona proibida conservadora: borda conta como dentro, caminho checado como segmento (ADR 0010)                                                                                                  | Regra de segurança não pode deixar passar voo rente à borda nem atravessando a zona                                                                                                                | Checar só o destino; borda como fora                                                                |

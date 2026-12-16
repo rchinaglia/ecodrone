@@ -4,13 +4,15 @@ Short records of the architecture decisions that shape EcoDrone: what was decide
 
 Each record has four sections: **Context**, **Decision**, **Alternatives considered**, **Consequences**. Records are not rewritten; a later decision that changes an earlier one gets a new record that supersedes it. Start new records from [template.md](template.md).
 
-| #    | Decision                                                                       | Status   | Step |
-| ---- | ------------------------------------------------------------------------------ | -------- | ---- |
-| 0001 | [TypeScript 6.0 instead of 7](0001-typescript-6-instead-of-7.md)               | Accepted | 1    |
-| 0002 | [Determinism enforced by lint in `core`](0002-lint-enforced-determinism.md)    | Accepted | 1    |
-| 0003 | [LF line endings everywhere](0003-lf-line-endings.md)                          | Accepted | 1    |
-| 0004 | [No `exactOptionalPropertyTypes`](0004-no-exact-optional-property-types.md)    | Accepted | 1    |
-| 0005 | [GitHub Actions pinned by commit SHA](0005-actions-pinned-by-sha.md)           | Accepted | 2    |
-| 0006 | [CI matrix on Node 22 and 24](0006-ci-node-matrix.md)                          | Accepted | 2    |
-| 0007 | [xoshiro128\*\* RNG with derived streams](0007-xoshiro-rng-derived-streams.md) | Accepted | 3    |
-| 0008 | [Fixed-step clock in integer milliseconds](0008-integer-millisecond-clock.md)  | Accepted | 3    |
+| #    | Decision                                                                               | Status   | Step |
+| ---- | -------------------------------------------------------------------------------------- | -------- | ---- |
+| 0001 | [TypeScript 6.0 instead of 7](0001-typescript-6-instead-of-7.md)                       | Accepted | 1    |
+| 0002 | [Determinism enforced by lint in `core`](0002-lint-enforced-determinism.md)            | Accepted | 1    |
+| 0003 | [LF line endings everywhere](0003-lf-line-endings.md)                                  | Accepted | 1    |
+| 0004 | [No `exactOptionalPropertyTypes`](0004-no-exact-optional-property-types.md)            | Accepted | 1    |
+| 0005 | [GitHub Actions pinned by commit SHA](0005-actions-pinned-by-sha.md)                   | Accepted | 2    |
+| 0006 | [CI matrix on Node 22 and 24](0006-ci-node-matrix.md)                                  | Accepted | 2    |
+| 0007 | [xoshiro128\*\* RNG with derived streams](0007-xoshiro-rng-derived-streams.md)         | Accepted | 3    |
+| 0008 | [Fixed-step clock in integer milliseconds](0008-integer-millisecond-clock.md)          | Accepted | 3    |
+| 0009 | [Local planar map with terrain patches](0009-local-planar-map-with-terrain-patches.md) | Accepted | 4    |
+| 0010 | [Conservative no-fly geometry](0010-conservative-no-fly-geometry.md)                   | Accepted | 4    |

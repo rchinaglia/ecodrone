@@ -3,3 +3,6 @@ export const CORE_VERSION = "0.0.0";
 
 export { Rng } from "./rng.js";
 export { FixedClock } from "./clock.js";
+export * from "./geometry.js";
+export * from "./map.js";
+export { PANTANAL_MAP } from "./pantanal-map.js";
