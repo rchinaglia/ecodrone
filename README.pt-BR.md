@@ -1,5 +1,7 @@
 # EcoDrone
 
+[![CI](https://github.com/rchinaglia/ecodrone/actions/workflows/ci.yml/badge.svg)](https://github.com/rchinaglia/ecodrone/actions/workflows/ci.yml)
+
 [English](README.md) · **Português**
 
 Um simulador de drone de conservação da fauna no Pantanal, com uma camada de IA completa: um agente LLM que voa missões por um servidor MCP e avaliações automáticas que comparam o agente com a verdade do simulador.

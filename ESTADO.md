@@ -5,6 +5,7 @@ Atualizado a cada etapa. Só conteúdo técnico.
 ## Feito
 
 - **Etapa 1 — base do repositório:** monorepo pnpm (`packages/*`), TypeScript estrito, Vitest, ESLint (typescript-eslint `strictTypeChecked`), Prettier, `.gitattributes` (LF), `.editorconfig`, `.env.example`, licença MIT, README EN/PT (esqueleto), regras de lint de determinismo no `core`, pacote `@ecodrone/core` com um teste trivial.
+- **Etapa 2 — CI:** GitHub Actions (`.github/workflows/ci.yml`) roda tipos, lint, formatação e testes em cada push e PR, em Node 22 e 24.
 
 ## Em andamento
 
@@ -12,7 +13,7 @@ Atualizado a cada etapa. Só conteúdo técnico.
 
 ## Próximo passo
 
-- **Etapa 2 — CI:** GitHub Actions rodando tipos, lint, formatação e testes em cada push e PR.
+- **Etapa 3 — core:** gerador aleatório com semente e relógio fixo. Teste: mesma semente, mesma sequência.
 
 ## Decisões
 
@@ -26,3 +27,7 @@ Atualizado a cada etapa. Só conteúdo técnico.
 | Sem `exactOptionalPropertyTypes`                                                                                                                                                                            | Testado: quebra a atribuição de tipos inferidos pelo zod e argumentos opcionais de ferramentas MCP; o `JSON.stringify` trata ausente e `undefined` igual, então o hash do rastro não depende disso | Manter e contornar com `z.exactOptional()` e spreads condicionais em cada fronteira                 |
 | Determinismo imposto pelo lint em `packages/core/src`: proíbe `Math.random`, `Date.now`, `performance.now`, `new Date`/`Date()`, `crypto.randomUUID`/`getRandomValues`, globais de navegador e timers reais | Mesma semente, mesma missão é regra estrutural, não disciplina; os testes ficam livres                                                                                                             | Confiar em revisão de código                                                                        |
 | Fim de linha LF em tudo (`.gitattributes`)                                                                                                                                                                  | Hash do rastro (etapa 9) e diffs iguais no Windows e no Linux                                                                                                                                      | Depender do `core.autocrlf` de cada máquina                                                         |
+| CI com matriz Node 22 e 24, só Linux                                                                                                                                                                        | Prova o `engines >=22.12` e a versão do `.nvmrc`                                                                                                                                                   | Rodar também em Windows: dobra o tempo, e o desenvolvimento já é no Windows                         |
+| Actions fixadas por SHA do commit                                                                                                                                                                           | Uma tag pode ser movida para outro código; o SHA não                                                                                                                                               | Fixar por tag (`@v7`)                                                                               |
+| `permissions: contents: read` e `pnpm install --frozen-lockfile`                                                                                                                                            | Privilégio mínimo; o CI falha se o lockfile estiver desatualizado                                                                                                                                  | Permissões padrão e install que reescreve o lockfile                                                |
+| Sem cache do store do pnpm                                                                                                                                                                                  | Install leva segundos; menos peças                                                                                                                                                                 | `cache: pnpm` no setup-node, que exige o pnpm instalado antes do Node da matriz                     |

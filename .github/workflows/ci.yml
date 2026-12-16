@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+# Least privilege: CI only needs to read the code.
+permissions:
+  contents: read
+
+# A new push to the same branch cancels the run that is still going.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: check (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # 22: minimum promised by "engines"; 24: version in .nvmrc.
+        node: [22, 24]
+    steps:
+      # Actions pinned by commit SHA (tags can be moved); the comment keeps the version readable.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+
+      # pnpm version comes from "packageManager" in package.json. Corepack is enabled
+      # after setup-node so the pnpm shim belongs to the matrix Node, not the runner's.
+      # No pnpm store cache: install takes seconds; revisit if it grows.
+      - run: corepack enable
+
+      # Fails if pnpm-lock.yaml is out of date with package.json.
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm format:check
+      - run: pnpm test
