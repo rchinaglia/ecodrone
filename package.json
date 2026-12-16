@@ -1,0 +1,29 @@
+{
+  "name": "ecodrone",
+  "private": true,
+  "type": "module",
+  "description": "Wildlife-conservation drone simulator for the Pantanal, with an LLM agent, MCP server and objective evals against simulator ground truth.",
+  "license": "MIT",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "tsc -p tsconfig.json && eslint . && prettier --check . && vitest run"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.5",
+    "eslint": "^10.17.0",
+    "prettier": "^3.10.3",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,60 @@
+# EcoDrone
+
+**English** · [Português](README.pt-BR.md)
+
+A wildlife-conservation drone simulator for the Brazilian Pantanal, with a full AI layer: an LLM agent that flies missions through an MCP server, and automatic evaluations that score the agent against the simulator's ground truth.
+
+> Status: early development (Phase 1). Nothing runs yet beyond the repository tooling.
+
+## Why
+
+The simulator knows the truth: where every animal is, how many there are, the battery level, the no-fly zones. That makes it possible to measure an AI agent objectively — counting error, safety-rule violations, cost and time per mission — instead of showing a demo and saying "it works".
+
+## Architecture (planned)
+
+| Package      | Role                                                                                   |
+| ------------ | -------------------------------------------------------------------------------------- |
+| `core`       | Deterministic simulation engine (pure TypeScript, seeded RNG, fixed time step, no DOM) |
+| `mcp-server` | Exposes drone actions as MCP tools; safety rules are enforced here, not by the agent   |
+| `agent`      | Tool-calling loop over OpenRouter, behind a `ChatModel` interface with a scripted fake |
+| `evals`      | Runs missions in Node and compares the agent's results with ground truth               |
+| `viewer`     | Minimal Three.js replay of recorded mission traces                                     |
+
+## Getting started
+
+Requirements: Node.js 24 LTS (22.12+ works) and pnpm via Corepack.
+
+```sh
+corepack enable        # or prefix commands with: corepack pnpm
+pnpm install
+pnpm check             # typecheck + lint + format check + tests
+```
+
+## Tests
+
+| Suite  | What it covers        | Status |
+| ------ | --------------------- | ------ |
+| `core` | Repository smoke test | ✅     |
+
+## Results
+
+No evaluation results yet.
+
+## Known limitations
+
+- Nothing is simulated yet.
+
+## Roadmap
+
+1. **Phase 1 — working AI core:** simulation engine, minimal 3D viewer, MCP server with safety rules, LLM agent, automatic evals.
+2. **Phase 2 — RAG and safety:** field-protocol and species knowledge base, RAG evals.
+3. **Phase 3 — vision:** auto-labeled synthetic photos, detector training, sim-to-real analysis.
+4. **Phase 4 (maybe):** polished visuals and other vehicles.
+
+## How this project is built
+
+Developed with an AI pair programmer (Claude Code). Every change is reviewed and committed by the author.
+
+## License
+
+[MIT](LICENSE)

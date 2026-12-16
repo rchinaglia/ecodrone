@@ -1,0 +1,11 @@
+{
+  "name": "@ecodrone/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Deterministic simulation engine. Pure TypeScript, no DOM, no I/O.",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

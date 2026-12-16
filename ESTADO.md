@@ -1,0 +1,28 @@
+# Estado do projeto
+
+Atualizado a cada etapa. Só conteúdo técnico.
+
+## Feito
+
+- **Etapa 1 — base do repositório:** monorepo pnpm (`packages/*`), TypeScript estrito, Vitest, ESLint (typescript-eslint `strictTypeChecked`), Prettier, `.gitattributes` (LF), `.editorconfig`, `.env.example`, licença MIT, README EN/PT (esqueleto), regras de lint de determinismo no `core`, pacote `@ecodrone/core` com um teste trivial.
+
+## Em andamento
+
+- Nada.
+
+## Próximo passo
+
+- **Etapa 2 — CI:** GitHub Actions rodando tipos, lint, formatação e testes em cada push e PR.
+
+## Decisões
+
+| Decisão                                                                                                                                                                                                     | Motivo                                                                                                                                                                                             | Alternativa descartada                                                                              |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Node 24 LTS (`.nvmrc`), `engines >=22.12`                                                                                                                                                                   | 24 é a LTS ativa; 22.12 é o mínimo do Vitest 5                                                                                                                                                     | Fixar só Node 22 (em manutenção)                                                                    |
+| pnpm 12 via Corepack (`packageManager`)                                                                                                                                                                     | Versão do pnpm fixada no repositório, sem instalação global                                                                                                                                        | Instalar pnpm global com npm                                                                        |
+| TypeScript 6.0                                                                                                                                                                                              | typescript-eslint ainda só suporta TS < 6.1                                                                                                                                                        | TypeScript 7 (nativo): sem suporte do lint ainda                                                    |
+| TS rodando direto da fonte (`exports` → `src/index.ts`), sem build por enquanto                                                                                                                             | Vitest e `tsc --noEmit` não precisam de build; menos peças                                                                                                                                         | Build com `tsc -b` e project references: entra quando um pacote precisar ser executado em Node puro |
+| Regra extra do TS: `noUncheckedIndexedAccess`                                                                                                                                                               | Pega acesso a índice inexistente (`animais[i]`, `setores[id]`), comum em código de simulação                                                                                                       | Só `strict`                                                                                         |
+| Sem `exactOptionalPropertyTypes`                                                                                                                                                                            | Testado: quebra a atribuição de tipos inferidos pelo zod e argumentos opcionais de ferramentas MCP; o `JSON.stringify` trata ausente e `undefined` igual, então o hash do rastro não depende disso | Manter e contornar com `z.exactOptional()` e spreads condicionais em cada fronteira                 |
+| Determinismo imposto pelo lint em `packages/core/src`: proíbe `Math.random`, `Date.now`, `performance.now`, `new Date`/`Date()`, `crypto.randomUUID`/`getRandomValues`, globais de navegador e timers reais | Mesma semente, mesma missão é regra estrutural, não disciplina; os testes ficam livres                                                                                                             | Confiar em revisão de código                                                                        |
+| Fim de linha LF em tudo (`.gitattributes`)                                                                                                                                                                  | Hash do rastro (etapa 9) e diffs iguais no Windows e no Linux                                                                                                                                      | Depender do `core.autocrlf` de cada máquina                                                         |

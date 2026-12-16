@@ -1,0 +1,60 @@
+# EcoDrone
+
+[English](README.md) · **Português**
+
+Um simulador de drone de conservação da fauna no Pantanal, com uma camada de IA completa: um agente LLM que voa missões por um servidor MCP e avaliações automáticas que comparam o agente com a verdade do simulador.
+
+> Status: início do desenvolvimento (Fase 1). Por enquanto só existe a base do repositório.
+
+## Por quê
+
+O simulador sabe a verdade: onde está cada animal, quantos existem, a bateria, as zonas proibidas. Isso permite medir um agente de IA de forma objetiva — erro de contagem, violações de regras de segurança, custo e tempo por missão — em vez de mostrar uma demo e dizer "funciona".
+
+## Arquitetura (planejada)
+
+| Pacote       | Papel                                                                                                        |
+| ------------ | ------------------------------------------------------------------------------------------------------------ |
+| `core`       | Motor de simulação determinístico (TypeScript puro, aleatoriedade com semente, passo de tempo fixo, sem DOM) |
+| `mcp-server` | Expõe as ações do drone como ferramentas MCP; as regras de segurança ficam aqui, não no agente               |
+| `agent`      | Laço de ferramentas sobre o OpenRouter, atrás de uma interface `ChatModel` com uma versão falsa roteirizada  |
+| `evals`      | Roda missões em Node e compara o resultado do agente com a verdade                                           |
+| `viewer`     | Reprodução mínima em Three.js dos rastros gravados das missões                                               |
+
+## Como rodar
+
+Requisitos: Node.js 24 LTS (22.12+ funciona) e pnpm via Corepack.
+
+```sh
+corepack enable        # ou prefixe os comandos com: corepack pnpm
+pnpm install
+pnpm check             # tipos + lint + formatação + testes
+```
+
+## Testes
+
+| Suíte  | O que cobre                 | Status |
+| ------ | --------------------------- | ------ |
+| `core` | Teste básico do repositório | ✅     |
+
+## Resultados
+
+Ainda não há resultados de avaliação.
+
+## Limites conhecidos
+
+- Ainda não há nada simulado.
+
+## Roadmap
+
+1. **Fase 1 — núcleo de IA:** motor de simulação, visual 3D mínimo, servidor MCP com regras de segurança, agente LLM, avaliações automáticas.
+2. **Fase 2 — RAG e segurança:** base de protocolos de campo e espécies, avaliações do RAG.
+3. **Fase 3 — visão:** fotos sintéticas com rótulo automático, treino de detector, análise sim-to-real.
+4. **Fase 4 (talvez):** visual caprichado e outros veículos.
+
+## Como este projeto é feito
+
+Desenvolvido com um par de programação de IA (Claude Code). Toda mudança é revisada e commitada pelo autor.
+
+## Licença
+
+[MIT](LICENSE)
