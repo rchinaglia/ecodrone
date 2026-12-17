@@ -8,3 +8,5 @@ export * from "./map.js";
 export { PANTANAL_MAP } from "./pantanal-map.js";
 export * from "./drone.js";
 export * from "./wind.js";
+export * from "./energy.js";
+export { maxTrackSpeed } from "./flight.js";

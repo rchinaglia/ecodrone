@@ -171,12 +171,18 @@ describe("wind stronger than the drone (test-only scenario)", () => {
     expect(s.target).toEqual(s.position);
   });
 
-  it("recovers and reaches the target once the wind drops", () => {
+  it("triggers return-to-home (the way back cannot be estimated) and gets home once the wind drops", () => {
     const drone = flying();
     drone.goTo(v(500, 0));
-    for (let i = 0; i < 50; i++) drone.step(DT, v(-15, 0));
-    flyTo(drone, v(500, 0), v(0, 0));
-    expect(distance(drone.snapshot().position, v(500, 0))).toBe(0);
+    const events = [];
+    for (let i = 0; i < 50; i++) events.push(...drone.step(DT, v(-15, 0)));
+    expect(events.map((e) => e.type)).toEqual(["rth_started"]);
+    expect(drone.snapshot().emergency).toBe("return_home");
+    expect(drone.goTo(v(500, 0))).toMatchObject({ ok: false, code: "BATTERY_LOW" });
+    while (drone.snapshot().state !== "landed") events.push(...drone.step(DT));
+    expect(drone.snapshot().position).toEqual(drone.home);
+    expect(events.map((e) => e.type)).toEqual(["rth_started", "rth_ended"]);
+    expect(distance(drone.snapshot().position, v(0, 0))).toBe(0);
   });
 });
 

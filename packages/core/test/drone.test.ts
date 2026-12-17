@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FixedClock } from "../src/clock.js";
-import { Drone, type CommandResult, type DroneState } from "../src/drone.js";
+import { DEFAULT_DRONE_SPEC, Drone, type CommandResult, type DroneState } from "../src/drone.js";
 import { distance, type Vec2 } from "../src/geometry.js";
 
 const v = (x: number, y: number): Vec2 => ({ x, y });
@@ -34,7 +34,9 @@ describe("Drone construction", () => {
 
   it("rejects non-finite positions and non-positive speeds", () => {
     expect(() => new Drone(v(Number.NaN, 0))).toThrow(RangeError);
-    expect(() => new Drone(v(0, 0), { horizontalSpeed: 0, verticalSpeed: 3 })).toThrow(RangeError);
+    expect(() => new Drone(v(0, 0), { ...DEFAULT_DRONE_SPEC, horizontalSpeed: 0 })).toThrow(
+      RangeError,
+    );
   });
 });
 
