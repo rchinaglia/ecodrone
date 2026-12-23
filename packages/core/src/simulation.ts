@@ -1,6 +1,6 @@
 import { createAnimals, type Animal, type AnimalSnapshot } from "./animals.js";
 import { FixedClock } from "./clock.js";
-import { DEFAULT_DRONE_SPEC, Drone, type DroneEvent } from "./drone.js";
+import { DEFAULT_DRONE_SPEC, Drone, type DroneEvent, type DroneState } from "./drone.js";
 import type { Vec2 } from "./geometry.js";
 import type { WorldMap } from "./map.js";
 import { Rng } from "./rng.js";
@@ -28,6 +28,7 @@ export class Simulation {
   readonly #animals: readonly Animal[];
   readonly #header: TraceHeader;
   readonly #entries: TraceEntry[] = [];
+  #lastState: DroneState | undefined;
 
   constructor(scenario: Scenario, seed: number) {
     const rng = new Rng(seed);
@@ -105,8 +106,10 @@ export class Simulation {
 
   #recordSamples(): void {
     const t = this.nowMs;
-    if (t % FRAME_INTERVAL_MS < this.scenario.stepMs) {
-      const s = this.drone.snapshot();
+    const s = this.drone.snapshot();
+    // A state change is always recorded, so the trace never misses, say, the touchdown.
+    if (t % FRAME_INTERVAL_MS < this.scenario.stepMs || s.state !== this.#lastState) {
+      this.#lastState = s.state;
       const wind = this.wind;
       this.#entries.push({
         type: "frame",

@@ -60,7 +60,7 @@ describe("determinism", () => {
     // If this fails, simulation behavior or the trace format changed. When that is
     // intended, update the hash in the same commit that explains the change.
     expect(sha256(jsonl(flyReferenceMission(42)))).toBe(
-      "4e938348ba1f9ec7c2becca8e57f815d829370ca44d38fa941be1d8ac93a6123",
+      "13e28459d24bfe4d88e9aec8f64c427f31f846e41b7aa45370fe9b1093f4baa1",
     );
   });
 });

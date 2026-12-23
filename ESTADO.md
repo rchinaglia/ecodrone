@@ -13,6 +13,7 @@ Atualizado a cada etapa. Só conteúdo técnico.
 - **Etapa 7 — core:** modelo de energia puro (`energy.ts`: potência pela velocidade no ar e pela subida, 100 Wh, estimativas de cruzeiro, subida e volta para casa); bateria no `Drone` com `BATTERY_LOW` como erro-valor (antecipado da etapa 12), reserva de volta com margem de 20%, retorno automático (RTH) por rota trocável, pouso forçado com missão perdida se a energia zerar, e eventos (`rth_started`, `rth_ended`, `battery_depleted`) devolvidos pelo `step()`. 191 testes.
 - **Etapa 8 — core:** capivara, jacaré, tuiuiú e onça com preferência por terreno e distância da água, distribuição por semente e passeio aleatório que nunca sai do habitat, do setor nem entra em zona proibida; uma sequência aleatória por animal. 199 testes.
 - **Etapa 9 — core:** cenário validado por zod, `createSim(cenário, semente)` como única dona do relógio e da ordem do passo (50 ms), rastro JSONL (cabeçalho, quadros, animais, eventos) e teste de hash de referência. 212 testes.
+- **Etapa 10 — viewer:** `packages/viewer` (Vite + Three.js) reproduz um rastro JSONL ou um voo de demonstração, com linha do tempo, velocidade e duas vistas; o rastro passou a gravar um quadro a cada mudança de estado; o CI verifica tipos e compila o viewer. 220 testes.
 
 ## Em andamento
 
@@ -20,7 +21,7 @@ Atualizado a cada etapa. Só conteúdo técnico.
 
 ## Próximo passo
 
-- **Etapa 10 — viewer:** Three.js mínimo que reproduz um rastro.
+- **Etapa 11 — core:** rumo do drone, câmera com gimbal e modelo de sensor.
 
 ## Decisões
 
@@ -53,3 +54,4 @@ As decisões de arquitetura têm registro completo (contexto, alternativas, cons
 | Potência pela velocidade no ar (modelo monotônico, simplificação documentada); reserva = estimativa da volta × 1,2; `BATTERY_LOW` como valor; retorno automático com só `land` aceito; pouso forçado e missão perdida se zerar; rota de volta trocável (ADR 0014) | Vento contra custa mais por metro; margem cresce com o risco; o agente não consegue deixar o drone sem volta; tudo vira evento para as avaliações                                                  | Potência pela velocidade sobre o solo; curva em U; reserva fixa; só aviso; estado novo na máquina de estados |
 | Cada animal fica num setor só e fora das zonas proibidas; uma sequência aleatória por animal (ADR 0015)                                                                                                                                                           | A verdade da contagem tem um valor único durante toda a missão; mudar uma espécie não mexe nas outras                                                                                              | Movimento livre entre setores; atração suave ao habitat; sequência única                                     |
 | Cenário validado por zod; `Simulation` dona da ordem do passo; rastro JSONL amostrado e arredondado, com hash de referência (ADR 0016)                                                                                                                            | Uma só porta de entrada para MCP, avaliações e viewer; qualquer mudança de comportamento aparece no teste                                                                                          | Validação à mão; gravar todos os passos; JSON único; formato binário                                         |
+| Viewer só reproduz o rastro, com interpolação pura e testada; um módulo só converte os eixos (ADR 0017)                                                                                                                                                           | Qualquer missão pode ser vista depois, inclusive as do CI                                                                                                                                          | Só simulação ao vivo; React Three Fiber; engine de jogos                                                     |

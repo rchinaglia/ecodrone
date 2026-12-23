@@ -1,0 +1,56 @@
+:root {
+  color-scheme: dark;
+  font:
+    14px/1.45 system-ui,
+    sans-serif;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #0d1512;
+  color: #eef5f0;
+}
+#scene {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+}
+.panel {
+  position: fixed;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: rgb(10 20 16 / 78%);
+}
+#info {
+  top: 12px;
+  left: 12px;
+  white-space: pre-line;
+  font-variant-numeric: tabular-nums;
+}
+#controls {
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+#time {
+  flex: 1;
+  min-width: 160px;
+}
+.file input {
+  display: none;
+}
+button,
+select,
+.file {
+  padding: 6px 12px;
+  border: 1px solid #4b6a5c;
+  border-radius: 6px;
+  background: #1d3329;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
