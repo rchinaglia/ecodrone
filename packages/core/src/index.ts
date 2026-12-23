@@ -11,3 +11,12 @@ export * from "./wind.js";
 export * from "./energy.js";
 export { maxTrackSpeed } from "./flight.js";
 export * from "./animals.js";
+export {
+  DEFAULT_SCENARIO,
+  parseScenario,
+  scenarioMap,
+  scenarioSchema,
+  type Scenario,
+} from "./scenario.js";
+export * from "./trace.js";
+export { createSim, Simulation } from "./simulation.js";

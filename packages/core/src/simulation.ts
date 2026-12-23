@@ -1,0 +1,153 @@
+import { createAnimals, type Animal, type AnimalSnapshot } from "./animals.js";
+import { FixedClock } from "./clock.js";
+import { DEFAULT_DRONE_SPEC, Drone, type DroneEvent } from "./drone.js";
+import type { Vec2 } from "./geometry.js";
+import type { WorldMap } from "./map.js";
+import { Rng } from "./rng.js";
+import { parseScenario, scenarioMap, type Scenario } from "./scenario.js";
+import { round3, TRACE_FORMAT, type Trace, type TraceEntry, type TraceHeader } from "./trace.js";
+import { Wind } from "./wind.js";
+
+/** Sampling intervals of the trace, in simulation milliseconds. */
+const FRAME_INTERVAL_MS = 200;
+const ANIMALS_INTERVAL_MS = 2000;
+
+/**
+ * One running world: the only place that owns the clock and decides the order of a step.
+ *
+ * Order: sample the wind at the start of the step, move the drone, move the animals,
+ * advance the clock, record. Everything recorded in a step carries the time at its end.
+ */
+export class Simulation {
+  readonly seed: number;
+  readonly scenario: Scenario;
+  readonly map: WorldMap;
+  readonly drone: Drone;
+  readonly #clock: FixedClock;
+  readonly #wind: Wind;
+  readonly #animals: readonly Animal[];
+  readonly #header: TraceHeader;
+  readonly #entries: TraceEntry[] = [];
+
+  constructor(scenario: Scenario, seed: number) {
+    const rng = new Rng(seed);
+    this.seed = seed;
+    this.scenario = scenario;
+    this.map = scenarioMap(scenario);
+    this.#clock = new FixedClock(scenario.stepMs);
+    this.#wind = new Wind(scenario.wind, rng.derive("wind"));
+    this.#animals = createAnimals(this.map, scenario.population, rng.derive("animals"));
+    const { home, initialEnergyWh } = scenario.drone;
+    this.drone = new Drone(
+      home,
+      DEFAULT_DRONE_SPEC,
+      initialEnergyWh === undefined ? {} : { initialEnergyWh },
+    );
+    this.#header = {
+      type: "header",
+      format: TRACE_FORMAT,
+      seed,
+      scenario,
+      animals: this.#animals.map(({ id, species, sector }) => ({ id, species, sector })),
+    };
+    this.#recordSamples();
+  }
+
+  get nowMs(): number {
+    return this.#clock.nowMs;
+  }
+
+  /** Wind right now, m/s in the map frame. */
+  get wind(): Vec2 {
+    return this.#wind.velocityAt(this.#clock.nowMs);
+  }
+
+  /** Ground truth. For the viewer and the evals, never for the agent. */
+  animals(): AnimalSnapshot[] {
+    return this.#animals.map((animal) => animal.snapshot());
+  }
+
+  /** Advance one fixed step. Returns the drone's events. */
+  step(): readonly DroneEvent[] {
+    const dt = this.#clock.dtSeconds;
+    const events = this.drone.step(dt, this.wind);
+    for (const animal of this.#animals) animal.step(dt);
+    this.#clock.advance();
+    for (const event of events) this.#recordEvent(event);
+    this.#recordSamples();
+    return events;
+  }
+
+  /** Step until the drone has nothing left to do. Returns false if maxSeconds ran out first. */
+  runUntilIdle(maxSeconds: number): boolean {
+    const deadline = this.nowMs + maxSeconds * 1000;
+    while (!this.drone.isIdle()) {
+      if (this.nowMs >= deadline) return false;
+      this.step();
+    }
+    return true;
+  }
+
+  trace(): Trace {
+    return { header: this.#header, entries: [...this.#entries] };
+  }
+
+  #recordEvent(event: DroneEvent): void {
+    const rounded = Object.fromEntries(
+      Object.entries(event).map(([key, value]) => [key, roundDeep(value)]),
+    );
+    this.#entries.push({
+      type: "event",
+      t: this.nowMs,
+      event: { ...rounded, type: event.type },
+    });
+  }
+
+  #recordSamples(): void {
+    const t = this.nowMs;
+    if (t % FRAME_INTERVAL_MS < this.scenario.stepMs) {
+      const s = this.drone.snapshot();
+      const wind = this.wind;
+      this.#entries.push({
+        type: "frame",
+        t,
+        state: s.state,
+        x: round3(s.position.x),
+        y: round3(s.position.y),
+        altitude: round3(s.altitude),
+        vx: round3(s.groundVelocity.x),
+        vy: round3(s.groundVelocity.y),
+        energyWh: round3(s.energyWh),
+        emergency: s.emergency,
+        windX: round3(wind.x),
+        windY: round3(wind.y),
+      });
+    }
+    if (t % ANIMALS_INTERVAL_MS < this.scenario.stepMs) {
+      this.#entries.push({
+        type: "animals",
+        t,
+        poses: this.animals().map((a) => [
+          round3(a.position.x),
+          round3(a.position.y),
+          Math.round(a.heading),
+        ]),
+      });
+    }
+  }
+}
+
+/** Round every number inside plain data. Infinity (an impossible estimate) becomes null. */
+function roundDeep(value: unknown): unknown {
+  if (typeof value === "number") return Number.isFinite(value) ? round3(value) : null;
+  if (Array.isArray(value)) return value.map(roundDeep);
+  if (typeof value === "object" && value !== null) {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, roundDeep(v)]));
+  }
+  return value;
+}
+
+/** Validate a scenario and create its simulation. Same scenario and seed, same mission. */
+export function createSim(scenario: unknown, seed: number): Simulation {
+  return new Simulation(parseScenario(scenario), seed);
+}
