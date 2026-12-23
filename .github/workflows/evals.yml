@@ -1,0 +1,64 @@
+name: Evals with a real model
+
+# Once a month, and by hand from the Actions tab. Never on pull requests: this spends money,
+# and a pull request could change the code that uses the key.
+on:
+  schedule:
+    - cron: "17 6 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Two runs at once would spend twice.
+concurrency:
+  group: evals
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # Without the secret, end with a notice instead of a failure every month.
+      - id: key
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENROUTER_MODEL: ${{ vars.OPENROUTER_MODEL }}
+        run: |
+          if [ -n "$OPENROUTER_API_KEY" ] && [ -n "$OPENROUTER_MODEL" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Skipped: set the OPENROUTER_API_KEY secret and the OPENROUTER_MODEL variable."
+          fi
+
+      - if: steps.key.outputs.ready == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - if: steps.key.outputs.ready == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - if: steps.key.outputs.ready == 'true'
+        run: |
+          corepack enable
+          pnpm install --frozen-lockfile
+
+      # Three missions, at most US$0.10 each. The key exists only in this step.
+      - if: steps.key.outputs.ready == 'true'
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENROUTER_MODEL: ${{ vars.OPENROUTER_MODEL }}
+        run: pnpm evals --smoke --real --budget 0.30 --mission-budget 0.10 --out runs/ci
+
+      # Also when a mission failed: that is when the logs matter.
+      - if: ${{ !cancelled() && steps.key.outputs.ready == 'true' }}
+        run: if [ -f runs/ci/report.md ]; then cat runs/ci/report.md >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - if: ${{ !cancelled() && steps.key.outputs.ready == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: evals
+          path: runs/ci
+          if-no-files-found: ignore
+          retention-days: 90

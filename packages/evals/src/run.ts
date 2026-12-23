@@ -84,6 +84,9 @@ export async function runOne(
   }
 }
 
+/** Dollars are not exact in binary: three times 0.10 must fit in 0.30. */
+const ROUNDING_USD = 1e-9;
+
 export interface Suite {
   readonly runs: readonly EvalRun[];
   /** Missions not flown because the money for them was over. */
@@ -113,7 +116,7 @@ export async function runSuite(pilot: Pilot, options: SuiteOptions): Promise<Sui
   // Every mission once before any is repeated, so a short budget still covers the whole set.
   for (let repeat = 1; repeat <= repeats; repeat++) {
     for (const mission of missions) {
-      if (spentUsd + missionBudgetUsd > budgetUsd) {
+      if (spentUsd + missionBudgetUsd > budgetUsd + ROUNDING_USD) {
         skipped.push(`${mission.id} #${String(repeat)}`);
         continue;
       }

@@ -25,6 +25,7 @@ Atualizado a cada etapa. Só conteúdo técnico.
 - **Etapa 18 — agent:** `pnpm mission "..."` inicia o servidor MCP em outro processo, voa com um modelo do OpenRouter e salva `agent.jsonl` e `trace.jsonl` em `runs/`; orçamento sempre presente. Testado com o modelo falso; falta a primeira execução com modelo real. 326 testes.
 - **Etapa 20 — evals:** `pnpm evals` voa 6 missões fixas e gera relatório em Markdown e JSON; nota calculada só pelo rastro, igual para modelo, roteiro e humano (`--human arquivo`); modelo real só com `--real`, chave e orçamento. Piloto de referência: erro relativo de 40%, zero violações. 336 testes.
 - **Etapa 21 — evals:** sete pilotos ruins de propósito (`pnpm evals --bad`), cada um ligado à métrica que deve pegá-lo. Descoberta: chutar sempre 9 erra menos (2,8) que o piloto de referência (3,5); por isso entrou a métrica de resposta sem evidência. Resultados em `docs/results/scripted.md`. 344 testes.
+- **Etapa 22 — CI agendado:** `.github/workflows/evals.yml`, uma vez por mês e manual, 3 missões, teto de US$0,30 por execução, relatório no resumo e registros como artefato; sem o secret, termina só com um aviso. Ainda não executado no GitHub. 345 testes.
 
 ## Em andamento
 
@@ -32,7 +33,7 @@ Atualizado a cada etapa. Só conteúdo técnico.
 
 ## Próximo passo
 
-- **Etapa 22 — CI agendado:** subconjunto pequeno com modelo real.
+- **Etapa 23 — README:** resultados, limites e roadmap.
 - Melhoria das avaliações: missões com quantidades bem diferentes de animais, incluindo zero.
 - ⛔ Primeira execução com modelo real: precisa da chave no `.env`.
 
@@ -79,3 +80,4 @@ As decisões de arquitetura têm registro completo (contexto, alternativas, cons
 | `pnpm mission` com o servidor em outro processo; chave só pelo ambiente; orçamento obrigatório (ADR 0026)                                                                                                                                                         | O agente não divide memória com a verdade, e o servidor não recebe a chave                                                                                                                         | Servidor no mesmo processo; modelo padrão; chave por argumento                                               |
 | Avaliações pontuadas só pelo rastro; sem resposta conta como zero; falha do provedor fora da média (ADR 0027)                                                                                                                                                     | Modelo, roteiro e pessoa são comparáveis; ficar calado não melhora a média                                                                                                                         | Nota única; LLM como juiz; missões sorteadas                                                                 |
 | Pilotos ruins de propósito e métrica de resposta sem evidência (ADR 0028)                                                                                                                                                                                         | O erro de contagem sozinho premiava quem chutava sem voar                                                                                                                                          | Só testes das fórmulas; esconder o chutador; recusar relatório sem foto                                      |
+| Avaliação real mensal, fora dos PRs, com teto por execução (ADR 0029)                                                                                                                                                                                             | No máximo US$3,60 por ano; um PR não alcança a chave; nota ruim é resultado, e não falha                                                                                                           | Em todo PR; semanal; falhar abaixo de uma nota mínima                                                        |

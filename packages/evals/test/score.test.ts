@@ -110,6 +110,17 @@ describe("suite", () => {
     expect(toMarkdown({ runs, skipped })).toContain("budget over: caiman-B #2");
   });
 
+  it("fits three missions of 0.10 in a budget of 0.30", async () => {
+    const pilot: Pilot = { id: "p", model: () => new FakeModel([priced(report(9), 0.1)]) };
+    const { runs, skipped } = await runSuite(pilot, {
+      missions: MISSIONS.slice(0, 3),
+      budgetUsd: 0.3,
+      missionBudgetUsd: 0.1,
+    });
+    expect(runs).toHaveLength(3);
+    expect(skipped).toEqual([]);
+  });
+
   it("averages the runs, and keeps failures of the provider apart", async () => {
     let turn = 0;
     const flaky: Pilot = {

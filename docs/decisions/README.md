@@ -34,3 +34,4 @@ Each record has four sections: **Context**, **Decision**, **Alternatives conside
 | 0026 | [`pnpm mission` flies with the simulator in another process](0026-mission-command-with-two-processes.md) | Accepted | 18   |
 | 0027 | [Every pilot is scored by the same function, from the trace](0027-evals-scored-from-the-trace.md)        | Accepted | 20   |
 | 0028 | [Pilots that fail on purpose, and the metric they forced us to add](0028-pilots-that-fail-on-purpose.md) | Accepted | 21   |
+| 0029 | [Real models run once a month, never on pull requests](0029-scheduled-evals-with-a-real-model.md)        | Accepted | 22   |
