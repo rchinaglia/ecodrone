@@ -10,3 +10,4 @@ export * from "./drone.js";
 export * from "./wind.js";
 export * from "./energy.js";
 export { maxTrackSpeed } from "./flight.js";
+export * from "./animals.js";

@@ -11,6 +11,7 @@ Atualizado a cada etapa. Só conteúdo técnico.
 - **Etapa 5 — core:** `Drone` como máquina de estados (`landed`, `taking_off`, `flying`, `landing`), cinemática simples (12 m/s horizontal, 3 m/s vertical, eixos independentes), chegada exata sem ultrapassar o alvo, `snapshot()` imutável e `CommandResult` para erros causados pelo agente. 119 testes.
 - **Etapa 6 — core:** `Wind` (vento médio + rajadas da sequência `derive("wind")`, função pura do tempo com agenda gerada em ordem cronológica desde t = 0) e `PANTANAL_WIND` (4 m/s de NE, rajadas de até +4,5 m/s). `Drone.step(dt, wind)` compensa o vento como um piloto automático; o snapshot expõe as velocidades no ar e sobre o solo. 159 testes.
 - **Etapa 7 — core:** modelo de energia puro (`energy.ts`: potência pela velocidade no ar e pela subida, 100 Wh, estimativas de cruzeiro, subida e volta para casa); bateria no `Drone` com `BATTERY_LOW` como erro-valor (antecipado da etapa 12), reserva de volta com margem de 20%, retorno automático (RTH) por rota trocável, pouso forçado com missão perdida se a energia zerar, e eventos (`rth_started`, `rth_ended`, `battery_depleted`) devolvidos pelo `step()`. 191 testes.
+- **Etapa 8 — core:** capivara, jacaré, tuiuiú e onça com preferência por terreno e distância da água, distribuição por semente e passeio aleatório que nunca sai do habitat, do setor nem entra em zona proibida; uma sequência aleatória por animal. 199 testes.
 
 ## Em andamento
 
@@ -18,7 +19,7 @@ Atualizado a cada etapa. Só conteúdo técnico.
 
 ## Próximo passo
 
-- **Etapa 8 — core:** animais (capivara, jacaré, tuiuiú, onça), com habitat preferido, distribuição inicial por semente e passeio aleatório que respeita o habitat.
+- **Etapa 9 — core:** cenário validado por zod, `createSim(cenário, semente)`, rastro de eventos e teste de referência.
 
 ## Decisões
 
@@ -49,3 +50,4 @@ As decisões de arquitetura têm registro completo (contexto, alternativas, cons
 | Erros causados pelo agente viram valores (`CommandResult` com `code`); erros de programação lançam exceção (ADR 0012)                                                                                                                                             | O servidor MCP repassa o resultado ao agente e as avaliações contam por código, sem confundir com bug                                                                                              | Exceção para tudo; valor de retorno para tudo                                                                |
 | Vento como função pura do tempo, agenda de rajadas cronológica desde t = 0; atua só no movimento horizontal com o drone no ar; amostrado no início do passo; drone compensa como piloto automático (ADR 0013)                                                     | Mesma semente, mesmo vento, independente de quem consulta e em que ordem; o drone chega aos alvos com o vento padrão, mas pode ser empurrado em cenários de vento forte                            | `wind.step(dt)` com estado; vento somado sem compensação; amostrar no fim do passo                           |
 | Potência pela velocidade no ar (modelo monotônico, simplificação documentada); reserva = estimativa da volta × 1,2; `BATTERY_LOW` como valor; retorno automático com só `land` aceito; pouso forçado e missão perdida se zerar; rota de volta trocável (ADR 0014) | Vento contra custa mais por metro; margem cresce com o risco; o agente não consegue deixar o drone sem volta; tudo vira evento para as avaliações                                                  | Potência pela velocidade sobre o solo; curva em U; reserva fixa; só aviso; estado novo na máquina de estados |
+| Cada animal fica num setor só e fora das zonas proibidas; uma sequência aleatória por animal (ADR 0015)                                                                                                                                                           | A verdade da contagem tem um valor único durante toda a missão; mudar uma espécie não mexe nas outras                                                                                              | Movimento livre entre setores; atração suave ao habitat; sequência única                                     |

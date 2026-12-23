@@ -20,3 +20,4 @@ Each record has four sections: **Context**, **Decision**, **Alternatives conside
 | 0012 | [Agent-caused errors are values; programming errors throw](0012-agent-errors-as-values.md)            | Accepted | 5    |
 | 0013 | [Wind as a pure function of time, with autopilot compensation](0013-wind-model-and-compensation.md)   | Accepted | 6    |
 | 0014 | [Battery model, return reserve and automatic return-to-home](0014-battery-reserve-and-return-home.md) | Accepted | 7    |
+| 0015 | [Habitat-bound animals, one sector each](0015-habitat-bound-animals.md)                               | Accepted | 8    |

@@ -102,6 +102,20 @@ export function segmentIntersectsPolygon(a: Vec2, b: Vec2, polygon: Polygon): bo
   return edges(polygon).some(([e1, e2]) => segmentsIntersect(a, b, e1, e2));
 }
 
+export function distanceToSegment(p: Vec2, a: Vec2, b: Vec2): number {
+  const lengthSq = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
+  if (lengthSq === 0) return distance(p, a);
+  const t = ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / lengthSq;
+  const k = Math.min(1, Math.max(0, t));
+  return distance(p, { x: a.x + k * (b.x - a.x), y: a.y + k * (b.y - a.y) });
+}
+
+/** Distance from p to the polygon, 0 if p is inside it. */
+export function distanceToPolygon(p: Vec2, polygon: Polygon): number {
+  if (isPointInPolygon(p, polygon)) return 0;
+  return Math.min(...edges(polygon).map(([a, b]) => distanceToSegment(p, a, b)));
+}
+
 /** Signed area by the shoelace formula: positive for counter-clockwise vertex order. */
 export function signedArea(polygon: Polygon): number {
   let twice = 0;
