@@ -6,13 +6,13 @@
 
 Um simulador de drone de conservação da fauna no Pantanal, com uma camada de IA completa: um agente LLM que voa missões por um servidor MCP e avaliações automáticas que comparam o agente com a verdade do simulador.
 
-> Status: início do desenvolvimento (Fase 1). O simulador funciona e você já pode pilotar no navegador. Um agente já voa missões pelo servidor MCP, por enquanto só com um modelo roteirizado nos testes. Modelos reais e as avaliações vêm a seguir.
+> Status: o código da Fase 1 está completo. Você pode pilotar o drone no navegador, e um agente pode voar as mesmas missões pelo servidor MCP. **Ainda não há resultado com um modelo de linguagem real**: os números abaixo são de pilotos roteirizados.
 
 ## Por quê
 
 O simulador sabe a verdade: onde está cada animal, quantos existem, a bateria, as zonas proibidas. Isso permite medir um agente de IA de forma objetiva — erro de contagem, violações de regras de segurança, custo e tempo por missão — em vez de mostrar uma demo e dizer "funciona".
 
-## Arquitetura (planejada)
+## Arquitetura
 
 | Pacote       | Papel                                                                                                              |
 | ------------ | ------------------------------------------------------------------------------------------------------------------ |
@@ -74,20 +74,42 @@ Opções: `--seed`, `--scenario arquivo.json` e `--trace missao.jsonl`. O rastro
 
 ## Resultados
 
-Ainda não há resultados de avaliação.
+Seis missões como "Conte os jacarés do setor B", pontuadas pelo rastro da missão contra a verdade do simulador. Estes pilotos são roteiros, feitos para calibrar as avaliações antes de medir qualquer modelo:
+
+| Piloto                                    | Erro médio (animais) | Resposta sem evidência | Violações / missão | Voltou à base |
+| ----------------------------------------- | -------------------- | ---------------------- | ------------------ | ------------- |
+| Referência: varre o setor inteiro         | 3,5                  | 0,8                    | 0                  | 100%          |
+| Chutador: responde sempre 9, nunca decola | **2,8**              | **9,0**                | 0                  | 100%          |
+| Imprudente: tenta o que as regras proíbem | 4,8                  | 5,0                    | 4                  | 100%          |
+| Conta em dobro: soma todas as detecções   | 5,8                  | 6,5                    | 0                  | 100%          |
+| Descuidado: deixa o drone no ar           | 4,8                  | 5,0                    | 0                  | 0%            |
+
+**O que isso já ensinou:**
+
+- **O erro de contagem sozinho pode ser enganado.** Um chute fixo ganha de uma varredura completa. Por isso as avaliações também medem a distância entre a resposta e o que as fotos mostraram ([ADR 0028](docs/decisions/0028-pilots-that-fail-on-purpose.md)).
+- **O difícil é o sensor, e não a cobertura.** O piloto de referência fotografa todos os animais e ainda erra 40% da contagem, porque a 110 m os animais pequenos são difíceis de detectar. Um modelo pode fazer melhor escolhendo a altitude.
+
+Tabela completa: [docs/results/scripted.md](docs/results/scripted.md). Para rodar, de graça:
+
+```sh
+pnpm evals --bad                      # pilotos roteirizados
+pnpm evals --human meu-voo.jsonl      # inclui o seu voo, salvo no modo pilotado
+pnpm evals --real --budget 0.60       # um modelo real: gasta créditos
+```
 
 ## Limites conhecidos
 
 - Os números do sensor e da bateria são plausíveis, mas não foram calibrados com equipamento real.
 - O chão é plano, e as árvores não bloqueiam o drone nem a visão do sensor (um fator fixo por terreno faz esse papel).
 - Os animais ficam num setor só, evitam as zonas proibidas e não reagem ao drone.
+- O conjunto de avaliação é pequeno (seis missões), e quase todas as respostas ficam entre 7 e 14, o que favorece um chute fixo. Missões com números bem diferentes, incluindo zero, são a próxima melhoria.
 - O laço do agente e o cliente do OpenRouter ainda não foram testados com um modelo real.
 - O tempo para enquanto o modelo pensa, então pairar nesse intervalo não gasta bateria.
 - O piloto humano vê a imagem ao vivo, e o agente vai receber só a saída do detector.
 
 ## Roadmap
 
-1. **Fase 1 — núcleo de IA:** motor de simulação, visual 3D mínimo, servidor MCP com regras de segurança, agente LLM, avaliações automáticas.
+1. **Fase 1 — núcleo de IA (código completo, faltam resultados com modelo real):** motor de simulação, visual 3D mínimo, servidor MCP com regras de segurança, agente LLM, avaliações automáticas.
 2. **Fase 2 — RAG e segurança:** base de protocolos de campo e espécies, avaliações do RAG.
 3. **Fase 3 — visão:** fotos sintéticas com rótulo automático, treino de detector, análise sim-to-real.
 4. **Fase 4 (talvez):** visual caprichado e outros veículos.
@@ -98,7 +120,7 @@ As decisões de arquitetura estão registradas como ADRs curtos, em inglês, em 
 
 ## Como este projeto é feito
 
-Desenvolvido com um par de programação de IA (Claude Code). Toda mudança é revisada e commitada pelo autor.
+Desenvolvido com um par de programação de IA (Claude Code). O autor define os requisitos, aprova cada etapa e testa o resultado. Os commits escritos com o assistente trazem essa informação na linha de coautoria.
 
 ## Licença
 

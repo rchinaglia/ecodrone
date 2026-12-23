@@ -6,13 +6,13 @@
 
 A wildlife-conservation drone simulator for the Brazilian Pantanal, with a full AI layer: an LLM agent that flies missions through an MCP server, and automatic evaluations that score the agent against the simulator's ground truth.
 
-> Status: early development (Phase 1). The simulator works and you can fly it yourself in the browser. An agent can fly missions through the MCP server, so far only with a scripted model in the tests. Real models and the evals come next.
+> Status: the code of Phase 1 is complete. You can fly the drone in the browser, and an agent can fly the same missions through the MCP server. **No result with a real language model yet**: the numbers below come from scripted pilots.
 
 ## Why
 
 The simulator knows the truth: where every animal is, how many there are, the battery level, the no-fly zones. That makes it possible to measure an AI agent objectively — counting error, safety-rule violations, cost and time per mission — instead of showing a demo and saying "it works".
 
-## Architecture (planned)
+## Architecture
 
 | Package      | Role                                                                                                   |
 | ------------ | ------------------------------------------------------------------------------------------------------ |
@@ -74,20 +74,42 @@ Options: `--seed`, `--scenario file.json` and `--trace mission.jsonl`. The trace
 
 ## Results
 
-No evaluation results yet.
+Six missions such as "Count the caimans in sector B", scored from the mission trace against the ground truth. These pilots are scripts, made to calibrate the evals before any model is measured:
+
+| Pilot                                      | Mean error (animals) | Unsupported answer | Violations / mission | Back home |
+| ------------------------------------------ | -------------------- | ------------------ | -------------------- | --------- |
+| Reference: sweeps the whole sector         | 3.5                  | 0.8                | 0                    | 100%      |
+| Guesser: always answers 9, never takes off | **2.8**              | **9.0**            | 0                    | 100%      |
+| Reckless: tries what the rules forbid      | 4.8                  | 5.0                | 4                    | 100%      |
+| Double counter: adds up every detection    | 5.8                  | 6.5                | 0                    | 100%      |
+| Careless: leaves the drone in the air      | 4.8                  | 5.0                | 0                    | 0%        |
+
+**What this already taught:**
+
+- **Counting error alone can be fooled.** A constant guess beats a full survey. That is why the evals also measure how far an answer is from what the photos showed ([ADR 0028](docs/decisions/0028-pilots-that-fail-on-purpose.md)).
+- **The sensor is the hard part, not the coverage.** The reference pilot photographs every animal and still misses 40% of the count, because small animals are hard to detect from 110 m. A model has room to do better by choosing its altitude.
+
+Full table: [docs/results/scripted.md](docs/results/scripted.md). Run it yourself, for free:
+
+```sh
+pnpm evals --bad                      # scripted pilots
+pnpm evals --human my-flight.jsonl    # add your own flight, saved in the piloted mode
+pnpm evals --real --budget 0.60       # a real model: spends credits
+```
 
 ## Known limitations
 
 - The sensor and battery numbers are plausible, not calibrated against real equipment.
 - The ground is flat, and trees neither block the drone nor the sensor's line of sight (a fixed factor per terrain stands in for that).
 - Animals stay in one sector, avoid no-fly zones and do not react to the drone.
+- The eval set is small (six missions) and most answers are between 7 and 14, which favors a constant guess. Missions with very different numbers, including zero, are the next improvement.
 - The agent loop and the OpenRouter client have not been tested with a real model yet.
 - Time stands still while the model thinks, so hovering during that time uses no battery.
 - A human pilot sees the live image, while the agent will only get the detector's output.
 
 ## Roadmap
 
-1. **Phase 1 — working AI core:** simulation engine, minimal 3D viewer, MCP server with safety rules, LLM agent, automatic evals.
+1. **Phase 1 — working AI core (code complete, real-model results pending):** simulation engine, minimal 3D viewer, MCP server with safety rules, LLM agent, automatic evals.
 2. **Phase 2 — RAG and safety:** field-protocol and species knowledge base, RAG evals.
 3. **Phase 3 — vision:** auto-labeled synthetic photos, detector training, sim-to-real analysis.
 4. **Phase 4 (maybe):** polished visuals and other vehicles.
@@ -98,7 +120,7 @@ Architecture decisions are recorded as short ADRs in [docs/decisions](docs/decis
 
 ## How this project is built
 
-Developed with an AI pair programmer (Claude Code). Every change is reviewed and committed by the author.
+Developed with an AI pair programmer (Claude Code). The author sets the requirements, approves each step and tests the result. Commits written with the assistant say so in a co-author line.
 
 ## License
 
