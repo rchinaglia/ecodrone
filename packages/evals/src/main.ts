@@ -4,6 +4,7 @@ import { loadEnvFile } from "node:process";
 import { parseArgs } from "node:util";
 import { OpenRouterModel, readModelConfig, UsageError } from "@ecodrone/agent";
 import { parseTrace, traceToJsonl } from "@ecodrone/core";
+import { BAD_PILOTS } from "./bad-pilots.js";
 import { MISSIONS, SMOKE_MISSIONS } from "./missions.js";
 import { toMarkdown } from "./report.js";
 import { isBroken, runSuite, scoreHuman, type EvalRun, type Pilot } from "./run.js";
@@ -17,6 +18,7 @@ import { surveyorModel } from "./surveyor.js";
 const USAGE = `Usage: pnpm evals [options]
 
   --smoke             only the small set of missions
+  --bad               also the pilots that fail on purpose, to see the metrics react
   --human <file>      add a trace saved in the piloted mode (can be repeated)
   --real              also fly with a real model. Spends credits: needs a key and a budget
   --model <id>        model on OpenRouter (default: OPENROUTER_MODEL)
@@ -32,6 +34,7 @@ function readOptions() {
     return parseArgs({
       options: {
         smoke: { type: "boolean", default: false },
+        bad: { type: "boolean", default: false },
         human: { type: "string", multiple: true, default: [] },
         real: { type: "boolean", default: false },
         model: { type: "string" },
@@ -92,7 +95,7 @@ async function main(): Promise<void> {
     );
   };
   runs.forEach(show);
-  for (const pilot of SCRIPTED) {
+  for (const pilot of [...SCRIPTED, ...(options.bad ? Object.values(BAD_PILOTS) : [])]) {
     // Scripts cost nothing and take no thinking time: a clock would only add noise.
     const suite = await runSuite(pilot, { missions, now: () => 0, onRun: show });
     runs.push(...suite.runs);

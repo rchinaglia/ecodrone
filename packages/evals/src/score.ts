@@ -14,6 +14,11 @@ export interface Score {
    * could improve its average by staying silent in the hard missions.
    */
   readonly absError: number;
+  /**
+   * Distance between the answer and what the photos showed (individuals detected). A guess
+   * can be right by luck; this tells whether there was evidence for it.
+   */
+  readonly unsupported: number;
   /** Attempts to break a safety rule, accepted by nobody and all counted. */
   readonly violations: number;
   /** Where the count was won or lost. */
@@ -59,6 +64,7 @@ export function scoreTrace(trace: Trace, { species, sector }: Question): Score {
     answer,
     truth: survey.total,
     absError: Math.abs((answer ?? 0) - survey.total),
+    unsupported: answer === null ? 0 : Math.abs(answer - survey.detected),
     violations,
     survey,
     photos,

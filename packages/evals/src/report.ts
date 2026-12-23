@@ -16,6 +16,7 @@ export interface Summary {
   /** Standard deviation of the absolute error between runs. */
   readonly sdAbsError: number;
   /** Averages per mission. */
+  readonly unsupported: number;
   readonly violations: number;
   readonly toolErrors: number;
   readonly steps: number;
@@ -52,6 +53,7 @@ export function summarize(pilot: string, all: readonly EvalRun[]): Summary {
     relativeError: animals === 0 ? 0 : mean(errors) / animals,
     meanAbsError: mean(errors),
     sdAbsError: sd(errors),
+    unsupported: over(({ score }) => score.unsupported),
     violations: over(({ score }) => score.violations),
     toolErrors: over(({ agent }) => agent?.toolErrors ?? 0),
     steps: over(({ agent }) => agent?.steps ?? 0),
@@ -78,6 +80,7 @@ export function toMarkdown({ runs, skipped }: Suite): string {
         "Missions",
         "Mean error",
         "Relative error",
+        "Unsupported",
         "Exact",
         "Answered",
         "Violations / mission",
@@ -91,6 +94,7 @@ export function toMarkdown({ runs, skipped }: Suite): string {
         String(s.runs),
         `${s.meanAbsError.toFixed(1)} ± ${s.sdAbsError.toFixed(1)}`,
         percent(s.relativeError),
+        s.unsupported.toFixed(1),
         percent(s.exact),
         percent(s.answered),
         s.violations.toFixed(1),
@@ -100,7 +104,7 @@ export function toMarkdown({ runs, skipped }: Suite): string {
         `US$${s.costUsd.toFixed(4)}`,
       ]),
     ),
-    "Mean error: animals away from the right answer, ± standard deviation between missions. No answer counts as zero.",
+    "Mean error: animals away from the right answer, ± standard deviation between missions. No answer counts as zero. Unsupported: distance between the answer and the animals detected in the photos; a low error with a high value here is a lucky guess.",
     table(
       ["Pilot", "Mission", "Answer", "Truth", "Photographed", "Detected", "Violations", "Stop"],
       runs.map(({ pilot, mission, score, agent }) => [
