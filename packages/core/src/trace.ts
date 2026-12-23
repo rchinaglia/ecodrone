@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { SPECIES } from "./animals.js";
-import { DRONE_STATES } from "./drone.js";
+import { COMMAND_ERROR_CODES, DRONE_STATES } from "./drone.js";
 import { SECTOR_IDS } from "./map.js";
 import { scenarioSchema } from "./scenario.js";
 
@@ -10,6 +10,7 @@ import { scenarioSchema } from "./scenario.js";
  *   header   first line: format, seed and scenario, enough to recreate the simulation
  *   frame    drone and wind, sampled at a fixed simulation interval
  *   animals  position of every animal (same order as the header), sampled less often
+ *   command  an attempt through the command layer, with the rejection code if refused
  *   photo    a photo: pose, detections and, separately, what really was in it
  *   event    something notable: return-to-home started, battery depleted, ...
  *
@@ -63,6 +64,15 @@ const eventSchema = z.object({
   event: z.looseObject({ type: z.string() }),
 });
 
+const commandSchema = z.object({
+  type: z.literal("command"),
+  t: time,
+  name: z.string(),
+  args: z.record(z.string(), z.union([z.number(), z.string()])),
+  /** Present only when the command was rejected. */
+  rejected: z.enum(COMMAND_ERROR_CODES).optional(),
+});
+
 const pointSchema = z.object({ x: z.number(), y: z.number() });
 
 const photoSchema = z.object({
@@ -99,12 +109,14 @@ const entrySchema = z.discriminatedUnion("type", [
   animalsSchema,
   eventSchema,
   photoSchema,
+  commandSchema,
 ]);
 
 export type TraceHeader = z.infer<typeof headerSchema>;
 export type TraceFrame = z.infer<typeof frameSchema>;
 export type TraceAnimals = z.infer<typeof animalsSchema>;
 export type TraceEvent = z.infer<typeof eventSchema>;
+export type TraceCommand = z.infer<typeof commandSchema>;
 export type TracePhoto = z.infer<typeof photoSchema>;
 export type TraceEntry = z.infer<typeof entrySchema>;
 

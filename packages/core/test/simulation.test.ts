@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
+  Commands,
   createSim,
   DEFAULT_SCENARIO,
   parseScenario,
@@ -12,13 +13,13 @@ import {
 /** A short fixed mission: take off, fly to the bay of sector B, come back, land. */
 function flyReferenceMission(seed: number): Simulation {
   const sim = createSim(DEFAULT_SCENARIO, seed);
-  const { drone } = sim;
+  const commands = new Commands(sim);
   const steps = [
-    () => drone.takeOff(40),
-    () => drone.goTo({ x: 1500, y: 700 }),
-    () => sim.takePhoto(),
-    () => drone.goTo(drone.home),
-    () => drone.land(),
+    () => commands.takeOff(40),
+    () => commands.goTo({ x: 1500, y: 700 }),
+    () => commands.takePhoto(),
+    () => commands.goTo(sim.drone.home),
+    () => commands.land(),
   ];
   for (const command of steps) {
     expect(command().ok).toBe(true);
@@ -61,7 +62,7 @@ describe("determinism", () => {
     // If this fails, simulation behavior or the trace format changed. When that is
     // intended, update the hash in the same commit that explains the change.
     expect(sha256(jsonl(flyReferenceMission(42)))).toBe(
-      "0341d8705e7a88aa7fd393a2db6a57e04ff455823bdb161959530b8d41fd0b5c",
+      "bcf6e6e926bb9fd551ad387fcfba4a6b43fd3a7a95bb7ed9e9c9caf3b69a35a0",
     );
   });
 });

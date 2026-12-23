@@ -24,3 +24,4 @@ Each record has four sections: **Context**, **Decision**, **Alternatives conside
 | 0016 | [Validated scenarios, one simulation facade and a JSONL trace](0016-scenario-simulation-and-trace.md) | Accepted | 9    |
 | 0017 | [A minimal viewer that replays traces](0017-minimal-replay-viewer.md)                                 | Accepted | 10   |
 | 0018 | [One camera definition and an imperfect sensor](0018-camera-and-sensor-model.md)                      | Accepted | 11   |
+| 0019 | [A command layer that enforces and records the safety rules](0019-command-layer-and-safety-rules.md)  | Accepted | 12   |

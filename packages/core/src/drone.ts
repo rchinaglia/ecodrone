@@ -111,7 +111,16 @@ export interface DroneSnapshot {
   readonly missionLost: boolean;
 }
 
-export type CommandErrorCode = "INVALID_STATE" | "INVALID_ARGUMENT" | "BATTERY_LOW";
+/** Reasons to reject a command. The last three come from the command layer (commands.ts). */
+export const COMMAND_ERROR_CODES = [
+  "INVALID_STATE",
+  "INVALID_ARGUMENT",
+  "BATTERY_LOW",
+  "NO_FLY_ZONE",
+  "ALTITUDE_LIMIT",
+  "OUT_OF_BOUNDS",
+] as const;
+export type CommandErrorCode = (typeof COMMAND_ERROR_CODES)[number];
 
 export type CommandResult =
   | { readonly ok: true }

@@ -105,7 +105,7 @@ export function verticalEnergyWh(
 
 /**
  * Route the drone flies when it returns home: waypoints from `from`, ending at `home`.
- * Swappable on purpose: in step 12 the return must avoid no-fly zones.
+ * The simulation passes one that avoids no-fly zones (route.ts).
  */
 export type ReturnRoute = (from: Vec2, home: Vec2) => readonly Vec2[];
 

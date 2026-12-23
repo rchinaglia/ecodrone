@@ -19,5 +19,7 @@ export {
   type Scenario,
 } from "./scenario.js";
 export * from "./trace.js";
-export { createSim, Simulation, type PhotoResult } from "./simulation.js";
+export { createSim, Simulation, type PhotoResult, type SimEvent } from "./simulation.js";
 export * from "./camera.js";
+export * from "./route.js";
+export * from "./commands.js";

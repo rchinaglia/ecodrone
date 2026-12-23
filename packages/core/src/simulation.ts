@@ -12,13 +12,15 @@ import { FixedClock } from "./clock.js";
 import {
   DEFAULT_DRONE_SPEC,
   Drone,
+  type CommandErrorCode,
   type CommandResult,
   type DroneEvent,
   type DroneState,
 } from "./drone.js";
 import type { Vec2 } from "./geometry.js";
-import { sectorAt, type WorldMap } from "./map.js";
+import { noFlyZonesAt, sectorAt, type WorldMap } from "./map.js";
 import { Rng } from "./rng.js";
+import { returnRouteAvoidingZones } from "./route.js";
 import { parseScenario, scenarioMap, type Scenario } from "./scenario.js";
 import { round3, TRACE_FORMAT, type Trace, type TraceEntry, type TraceHeader } from "./trace.js";
 import { Wind } from "./wind.js";
@@ -31,6 +33,12 @@ export type PhotoResult =
   { readonly ok: true; readonly photo: Photo } | Extract<CommandResult, { ok: false }>;
 
 /**
+ * Things the simulation notices, on top of the drone's own events. Entering a no-fly zone
+ * should be impossible through the command layer; wind stronger than the drone can do it.
+ */
+export type SimEvent = DroneEvent | { readonly type: "no_fly_zone_entered"; readonly zone: string };
+
+/**
  * One running world: the only place that owns the clock and decides the order of a step.
  *
  * Order: sample the wind at the start of the step, move the drone, move the animals,
@@ -40,6 +48,7 @@ export class Simulation {
   readonly seed: number;
   readonly scenario: Scenario;
   readonly map: WorldMap;
+  /** Direct access skips the safety rules: agents and people must go through Commands. */
   readonly drone: Drone;
   readonly cameraSpec: CameraSpec = DEFAULT_CAMERA_SPEC;
   readonly #clock: FixedClock;
@@ -50,6 +59,7 @@ export class Simulation {
   readonly #cameraRng: Rng;
   readonly #photos: { readonly photo: Photo; readonly truth: PhotoTruth }[] = [];
   #lastState: DroneState | undefined;
+  #zonesInside: readonly string[] = [];
 
   constructor(scenario: Scenario, seed: number) {
     const rng = new Rng(seed);
@@ -61,11 +71,10 @@ export class Simulation {
     this.#cameraRng = rng.derive("camera");
     this.#animals = createAnimals(this.map, scenario.population, rng.derive("animals"));
     const { home, initialEnergyWh } = scenario.drone;
-    this.drone = new Drone(
-      home,
-      DEFAULT_DRONE_SPEC,
-      initialEnergyWh === undefined ? {} : { initialEnergyWh },
-    );
+    this.drone = new Drone(home, DEFAULT_DRONE_SPEC, {
+      returnRoute: returnRouteAvoidingZones(this.map),
+      ...(initialEnergyWh === undefined ? {} : { initialEnergyWh }),
+    });
     this.#header = {
       type: "header",
       format: TRACE_FORMAT,
@@ -140,10 +149,30 @@ export class Simulation {
     return { ok: true, photo };
   }
 
-  /** Advance one fixed step. Returns the drone's events. */
-  step(): readonly DroneEvent[] {
+  /** Used by the command layer to log every attempt. */
+  recordCommand(
+    name: string,
+    args: Readonly<Record<string, number | string>>,
+    rejected?: CommandErrorCode,
+  ): void {
+    this.#entries.push({
+      type: "command",
+      t: this.nowMs,
+      name,
+      args: { ...args },
+      ...(rejected === undefined ? {} : { rejected }),
+    });
+  }
+
+  /** Advance one fixed step. Returns what happened in it. */
+  step(): readonly SimEvent[] {
     const dt = this.#clock.dtSeconds;
-    const events = this.drone.step(dt, this.wind);
+    const events: SimEvent[] = [...this.drone.step(dt, this.wind)];
+    const zones = noFlyZonesAt(this.map, this.drone.snapshot().position).map((zone) => zone.id);
+    for (const zone of zones) {
+      if (!this.#zonesInside.includes(zone)) events.push({ type: "no_fly_zone_entered", zone });
+    }
+    this.#zonesInside = zones;
     for (const animal of this.#animals) animal.step(dt);
     this.#clock.advance();
     for (const event of events) this.#recordEvent(event);
@@ -165,7 +194,7 @@ export class Simulation {
     return { header: this.#header, entries: [...this.#entries] };
   }
 
-  #recordEvent(event: DroneEvent): void {
+  #recordEvent(event: SimEvent): void {
     const rounded = Object.fromEntries(
       Object.entries(event).map(([key, value]) => [key, roundDeep(value)]),
     );
