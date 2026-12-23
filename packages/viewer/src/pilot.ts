@@ -19,6 +19,7 @@ import {
   type Species,
   type Vec2,
 } from "@ecodrone/core";
+import { trueCount } from "@ecodrone/core/truth";
 import { Color, Fog, PerspectiveCamera, Scene, Vector3, WebGLRenderer, type Group } from "three";
 import {
   gamepadActions,
@@ -420,7 +421,7 @@ function resize(): void {
 function showResult(m: Mission): void {
   const { sim, commands, species, sector, current } = m;
   const answer = commands.report?.count ?? 0;
-  const truth = sim.animals().filter((a) => a.species === species && a.sector === sector).length;
+  const truth = trueCount(sim.trace().header, species, sector);
   const rows: [string, string][] = [
     ["Your answer", String(answer)],
     ["Really there", String(truth)],

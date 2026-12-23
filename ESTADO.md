@@ -17,6 +17,7 @@ Atualizado a cada etapa. Só conteúdo técnico.
 - **Etapa 11 — core:** rumo e gimbal no drone; câmera única em `camera.ts` (projeção, área coberta); sensor imperfeito (tamanho em pixels × terreno, 6% de falsos positivos, posição estimada); `takePhoto()` devolve só a foto, e a verdade vai para o rastro. 237 testes.
 - **Etapa 12 — core:** `Commands` como única porta para agente e piloto, com `ALTITUDE_LIMIT`, `NO_FLY_ZONE`, `OUT_OF_BOUNDS` e `BATTERY_LOW`; toda tentativa vai para o rastro; retorno automático desvia das zonas (grafo de visibilidade + Dijkstra); evento `no_fly_zone_entered`. 252 testes.
 - **Etapa 19 — viewer:** modo pilotado ao vivo (`pnpm pilot`), com teclado e gamepad pela mesma camada de comandos do agente; cerca virtual que garante a frenagem antes do limite; três câmeras, HUD, minimapa, fotos com as marcações do detector, relatório e rastro para baixar; `recreate(rastro)` refaz a missão com rastro idêntico. Feita antes da 13 porque só depende das etapas 8 a 12. 270 testes.
+- **Etapa 13 — core:** API da verdade em `@ecodrone/core/truth`: `trueCount` (resposta certa) e `surveyTruth` (fotografados, detectados, repetidos, falsos positivos), lendo só o rastro; o lint proíbe o acesso a partir do servidor MCP e do agente. 275 testes.
 
 ## Em andamento
 
@@ -24,8 +25,7 @@ Atualizado a cada etapa. Só conteúdo técnico.
 
 ## Próximo passo
 
-- **Etapa 13 — core:** API da verdade, separada e fora do MCP.
-- Ajustes de pilotagem, depois do teste do autor.
+- **Etapa 14 — mcp-server:** decolar, ler bateria e pousar, por stdio.
 
 ## Decisões
 
@@ -62,3 +62,4 @@ As decisões de arquitetura têm registro completo (contexto, alternativas, cons
 | Uma câmera só, definida no `core`; detecção por tamanho em pixels × visibilidade do terreno, com falsos positivos; foto e verdade separadas (ADR 0018)                                                                                                            | Altitude vira uma escolha real; piloto, sensor e Fase 3 veem a mesma coisa; o agente não recebe o gabarito                                                                                         | Sensor perfeito; erro fixo; detector de verdade já; câmera definida no viewer                                |
 | Regras de segurança numa camada de comandos no `core`, que recusa, registra e não corrige; retorno automático por grafo de visibilidade (ADR 0019)                                                                                                                | O agente não consegue contornar; cada tentativa é contada; planejamento ruim aparece na avaliação                                                                                                  | Regras no prompt; regras no servidor MCP; desviar o `goTo` automaticamente; A* em grade                      |
 | Piloto humano pela mesma camada de comandos; sticks pedem velocidade sobre o solo; cerca virtual por distância de frenagem; missão recriável pelos comandos (ADR 0020)                                                                                            | Comparação humano × IA com as mesmas regras e métricas; rastro editado não confere com os próprios comandos                                                                                        | Física de inclinação; gravar só posições; parede invisível; motor separado para o jogo                       |
+| API da verdade em entrada própria do pacote, lendo só o rastro, com bloqueio por lint (ADR 0021)                                                                                                                                                                  | Qualquer missão pode ser pontuada depois; o agente não alcança o gabarito                                                                                                                          | Método em `Simulation`; confiar na revisão                                                                   |

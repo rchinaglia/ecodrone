@@ -6,7 +6,8 @@
   "description": "Deterministic simulation engine. Pure TypeScript, no DOM, no I/O.",
   "license": "MIT",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./truth": "./src/truth.ts"
   },
   "dependencies": {
     "zod": "^4.6.7"

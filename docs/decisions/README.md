@@ -26,3 +26,4 @@ Each record has four sections: **Context**, **Decision**, **Alternatives conside
 | 0018 | [One camera definition and an imperfect sensor](0018-camera-and-sensor-model.md)                      | Accepted | 11   |
 | 0019 | [A command layer that enforces and records the safety rules](0019-command-layer-and-safety-rules.md)  | Accepted | 12   |
 | 0020 | [Piloted mode: a person flies through the agent's command layer](0020-piloted-mode.md)                | Accepted | 19   |
+| 0021 | [The ground truth has its own entry point](0021-truth-api-with-its-own-entry-point.md)                | Accepted | 13   |

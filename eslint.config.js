@@ -5,6 +5,8 @@ import tseslint from "typescript-eslint";
 const DETERMINISM =
   "core must be deterministic: use the seeded RNG and the simulation clock instead.";
 
+const TRUTH = "the server and the agent must never reach the ground truth: use Commands.";
+
 export default tseslint.config(
   { ignores: ["**/node_modules/", "**/dist/", "**/coverage/"] },
   js.configs.recommended,
@@ -49,6 +51,28 @@ export default tseslint.config(
           name,
           message: "core advances time only through step(dt), never through real timers.",
         })),
+      ],
+    },
+  },
+  {
+    // The answer key stays out of reach of whoever flies. Only the server's entry point,
+    // which creates the world and saves the trace, may hold a Simulation.
+    files: ["packages/mcp-server/src/**/*.ts", "packages/agent/src/**/*.ts"],
+    ignores: ["packages/mcp-server/src/main.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            { name: "@ecodrone/core/truth", message: TRUTH },
+            {
+              name: "@ecodrone/core",
+              importNames: ["Simulation", "createSim", "recreate", "traceToJsonl", "parseTrace"],
+              message: TRUTH,
+            },
+          ],
+          patterns: [{ group: ["**/core/src/**"], message: TRUTH }],
+        },
       ],
     },
   },
