@@ -9,6 +9,10 @@ export interface Answer {
   events?: string[];
   battery_percent?: number;
   return_reserve_percent?: number;
+  photo_id?: string;
+  ground_corners?: [number, number][];
+  count?: number;
+  detections?: { confidence: number; x: number; y: number; sector: string | null }[];
   drone: DroneStatus;
 }
 
@@ -21,15 +25,18 @@ export async function connect(over: Partial<Scenario> = {}, seed = 42) {
   const [a, b] = InMemoryTransport.createLinkedPair();
   await Promise.all([server.connect(a), client.connect(b)]);
 
+  /** Every answer the server gave, exactly as the agent received it. */
+  const heard: string[] = [];
   const raw = (name: string, args: Record<string, unknown> = {}) =>
     client.callTool({ name, arguments: args });
   const call = async (name: string, args: Record<string, unknown> = {}): Promise<Answer> => {
     const result = await raw(name, args);
     const [first] = result.content;
     if (first?.type !== "text") throw new Error("expected a text answer");
+    heard.push(first.text);
     const answer = JSON.parse(first.text) as Answer;
     if (answer.ok === (result.isError ?? false)) throw new Error("ok and isError disagree");
     return answer;
   };
-  return { sim, commands, client, raw, call };
+  return { sim, commands, client, raw, call, heard };
 }

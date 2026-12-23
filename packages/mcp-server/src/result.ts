@@ -7,7 +7,7 @@ import type { CallToolResult } from "@modelcontextprotocol/server";
  */
 
 /** Codes added by the server to the ones of the command layer. */
-export type ToolErrorCode = CommandErrorCode | "INTERRUPTED" | "TIMEOUT";
+export type ToolErrorCode = CommandErrorCode | "INTERRUPTED" | "TIMEOUT" | "UNKNOWN_PHOTO";
 
 export interface DroneStatus {
   readonly state: string;

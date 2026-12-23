@@ -28,3 +28,4 @@ Each record has four sections: **Context**, **Decision**, **Alternatives conside
 | 0020 | [Piloted mode: a person flies through the agent's command layer](0020-piloted-mode.md)                  | Accepted | 19   |
 | 0021 | [The ground truth has its own entry point](0021-truth-api-with-its-own-entry-point.md)                  | Accepted | 13   |
 | 0022 | [The MCP server is a thin translator over the command layer](0022-mcp-server-over-the-command-layer.md) | Accepted | 14   |
+| 0023 | [Survey tools: enough to plan coverage, and tested against leaks](0023-survey-tools-and-leak-tests.md)  | Accepted | 15   |

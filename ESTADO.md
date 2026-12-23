@@ -19,6 +19,7 @@ Atualizado a cada etapa. Só conteúdo técnico.
 - **Etapa 19 — viewer:** modo pilotado ao vivo (`pnpm pilot`), com teclado e gamepad pela mesma camada de comandos do agente; cerca virtual que garante a frenagem antes do limite; três câmeras, HUD, minimapa, fotos com as marcações do detector, relatório e rastro para baixar; `recreate(rastro)` refaz a missão com rastro idêntico. Feita antes da 13 porque só depende das etapas 8 a 12. 270 testes.
 - **Etapa 13 — core:** API da verdade em `@ecodrone/core/truth`: `trueCount` (resposta certa) e `surveyTruth` (fotografados, detectados, repetidos, falsos positivos), lendo só o rastro; o lint proíbe o acesso a partir do servidor MCP e do agente. 275 testes.
 - **Etapa 14 — mcp-server:** `packages/mcp-server` (SDK oficial v2, stdio) com `takeoff`, `land` e `read_battery`; recebe só `Commands`; o tempo de simulação passa apenas dentro das chamadas; opções `--seed`, `--scenario` e `--trace`; testes em memória e com processo separado. 283 testes.
+- **Etapa 15 — mcp-server:** `get_map`, `goto_sector`, `goto_position`, `set_altitude`, `aim_camera`, `take_photo`, `count_in_photo` e `report`; instruções do servidor só com fatos; testes de vazamento, incluindo dois mundos que só diferem onde o drone não olhou. 293 testes.
 
 ## Em andamento
 
@@ -26,7 +27,7 @@ Atualizado a cada etapa. Só conteúdo técnico.
 
 ## Próximo passo
 
-- **Etapa 15 — mcp-server:** ir para setor, tirar foto, contar na foto e relatório.
+- **Etapa 16 — agent:** interface `ChatModel`, cliente do OpenRouter e `FakeModel`.
 
 ## Decisões
 
@@ -65,3 +66,4 @@ As decisões de arquitetura têm registro completo (contexto, alternativas, cons
 | Piloto humano pela mesma camada de comandos; sticks pedem velocidade sobre o solo; cerca virtual por distância de frenagem; missão recriável pelos comandos (ADR 0020)                                                                                            | Comparação humano × IA com as mesmas regras e métricas; rastro editado não confere com os próprios comandos                                                                                        | Física de inclinação; gravar só posições; parede invisível; motor separado para o jogo                       |
 | API da verdade em entrada própria do pacote, lendo só o rastro, com bloqueio por lint (ADR 0021)                                                                                                                                                                  | Qualquer missão pode ser pontuada depois; o agente não alcança o gabarito                                                                                                                          | Método em `Simulation`; confiar na revisão                                                                   |
 | Servidor MCP fino sobre `Commands`, SDK v2, tempo só dentro das chamadas, limites de segurança fora do schema (ADR 0022)                                                                                                                                          | O agente não pula regra nem vê a verdade; mesma sequência de chamadas, mesma missão; toda tentativa insegura é contada                                                                             | SDK v1; Python; HTTP; ferramenta de espera; tempo real                                                       |
+| Ferramentas de movimento livre além de `goto_sector`; foto separada da detecção; teste de não interferência contra vazamento (ADR 0023)                                                                                                                           | Do centro do setor a contagem seria sorte; planejar a cobertura é o que se mede; um número pode vazar sem nenhuma palavra proibida                                                                 | Ferramenta que varre o setor sozinha; só procurar palavras proibidas                                         |
