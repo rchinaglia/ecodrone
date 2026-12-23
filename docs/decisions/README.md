@@ -30,3 +30,4 @@ Each record has four sections: **Context**, **Decision**, **Alternatives conside
 | 0022 | [The MCP server is a thin translator over the command layer](0022-mcp-server-over-the-command-layer.md) | Accepted | 14   |
 | 0023 | [Survey tools: enough to plan coverage, and tested against leaks](0023-survey-tools-and-leak-tests.md)  | Accepted | 15   |
 | 0024 | [One small interface between the agent and any language model](0024-chat-model-interface.md)            | Accepted | 16   |
+| 0025 | [The agent is a plain loop with hard limits](0025-agent-loop-with-limits.md)                            | Accepted | 17   |
