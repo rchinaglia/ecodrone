@@ -189,6 +189,30 @@ describe("route around no-fly zones", () => {
   });
 });
 
+describe("instruments", () => {
+  it("lets time pass until the drone arrives, reporting what happened on the way", () => {
+    const { commands, sim } = mission();
+    commands.takeOff(40);
+    expect(commands.runUntilIdle(60)).toEqual({ idle: true, events: [] });
+    commands.goTo({ x: 1500, y: 700 });
+    expect(commands.runUntilIdle(1).idle).toBe(false);
+    expect(commands.runUntilIdle(300).idle).toBe(true);
+    expect(commands.telemetry()).toMatchObject({
+      nowMs: sim.nowMs,
+      sector: "B",
+      batteryCapacityWh: 100,
+      drone: { position: { x: 1500, y: 700 }, altitude: 40 },
+    });
+  });
+
+  it("does not reveal the animals", () => {
+    const { commands } = flying();
+    commands.takePhoto();
+    const known = JSON.stringify([commands.telemetry(), commands.photos(), commands.map]);
+    expect(known).not.toMatch(/truth|sources|inFrame|(capybara|caiman|jabiru|jaguar)-\d/);
+  });
+});
+
 describe("no-fly zone monitoring", () => {
   it("records an entry that no command caused: wind stronger than the drone", () => {
     const { commands, sim } = mission({

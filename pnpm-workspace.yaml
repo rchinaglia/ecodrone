@@ -1,2 +1,6 @@
 packages:
   - "packages/*"
+
+# esbuild (via tsx) works without its install script, which is only an optimization.
+allowBuilds:
+  esbuild: false

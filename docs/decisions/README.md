@@ -4,26 +4,27 @@ Short records of the architecture decisions that shape EcoDrone: what was decide
 
 Each record has four sections: **Context**, **Decision**, **Alternatives considered**, **Consequences**. Records are not rewritten; a later decision that changes an earlier one gets a new record that supersedes it. Start new records from [template.md](template.md).
 
-| #    | Decision                                                                                              | Status   | Step |
-| ---- | ----------------------------------------------------------------------------------------------------- | -------- | ---- |
-| 0001 | [TypeScript 6.0 instead of 7](0001-typescript-6-instead-of-7.md)                                      | Accepted | 1    |
-| 0002 | [Determinism enforced by lint in `core`](0002-lint-enforced-determinism.md)                           | Accepted | 1    |
-| 0003 | [LF line endings everywhere](0003-lf-line-endings.md)                                                 | Accepted | 1    |
-| 0004 | [No `exactOptionalPropertyTypes`](0004-no-exact-optional-property-types.md)                           | Accepted | 1    |
-| 0005 | [GitHub Actions pinned by commit SHA](0005-actions-pinned-by-sha.md)                                  | Accepted | 2    |
-| 0006 | [CI matrix on Node 22 and 24](0006-ci-node-matrix.md)                                                 | Accepted | 2    |
-| 0007 | [xoshiro128\*\* RNG with derived streams](0007-xoshiro-rng-derived-streams.md)                        | Accepted | 3    |
-| 0008 | [Fixed-step clock in integer milliseconds](0008-integer-millisecond-clock.md)                         | Accepted | 3    |
-| 0009 | [Local planar map with terrain patches](0009-local-planar-map-with-terrain-patches.md)                | Accepted | 4    |
-| 0010 | [Conservative no-fly geometry](0010-conservative-no-fly-geometry.md)                                  | Accepted | 4    |
-| 0011 | [Kinematic drone as an explicit state machine](0011-kinematic-drone-state-machine.md)                 | Accepted | 5    |
-| 0012 | [Agent-caused errors are values; programming errors throw](0012-agent-errors-as-values.md)            | Accepted | 5    |
-| 0013 | [Wind as a pure function of time, with autopilot compensation](0013-wind-model-and-compensation.md)   | Accepted | 6    |
-| 0014 | [Battery model, return reserve and automatic return-to-home](0014-battery-reserve-and-return-home.md) | Accepted | 7    |
-| 0015 | [Habitat-bound animals, one sector each](0015-habitat-bound-animals.md)                               | Accepted | 8    |
-| 0016 | [Validated scenarios, one simulation facade and a JSONL trace](0016-scenario-simulation-and-trace.md) | Accepted | 9    |
-| 0017 | [A minimal viewer that replays traces](0017-minimal-replay-viewer.md)                                 | Accepted | 10   |
-| 0018 | [One camera definition and an imperfect sensor](0018-camera-and-sensor-model.md)                      | Accepted | 11   |
-| 0019 | [A command layer that enforces and records the safety rules](0019-command-layer-and-safety-rules.md)  | Accepted | 12   |
-| 0020 | [Piloted mode: a person flies through the agent's command layer](0020-piloted-mode.md)                | Accepted | 19   |
-| 0021 | [The ground truth has its own entry point](0021-truth-api-with-its-own-entry-point.md)                | Accepted | 13   |
+| #    | Decision                                                                                                | Status   | Step |
+| ---- | ------------------------------------------------------------------------------------------------------- | -------- | ---- |
+| 0001 | [TypeScript 6.0 instead of 7](0001-typescript-6-instead-of-7.md)                                        | Accepted | 1    |
+| 0002 | [Determinism enforced by lint in `core`](0002-lint-enforced-determinism.md)                             | Accepted | 1    |
+| 0003 | [LF line endings everywhere](0003-lf-line-endings.md)                                                   | Accepted | 1    |
+| 0004 | [No `exactOptionalPropertyTypes`](0004-no-exact-optional-property-types.md)                             | Accepted | 1    |
+| 0005 | [GitHub Actions pinned by commit SHA](0005-actions-pinned-by-sha.md)                                    | Accepted | 2    |
+| 0006 | [CI matrix on Node 22 and 24](0006-ci-node-matrix.md)                                                   | Accepted | 2    |
+| 0007 | [xoshiro128\*\* RNG with derived streams](0007-xoshiro-rng-derived-streams.md)                          | Accepted | 3    |
+| 0008 | [Fixed-step clock in integer milliseconds](0008-integer-millisecond-clock.md)                           | Accepted | 3    |
+| 0009 | [Local planar map with terrain patches](0009-local-planar-map-with-terrain-patches.md)                  | Accepted | 4    |
+| 0010 | [Conservative no-fly geometry](0010-conservative-no-fly-geometry.md)                                    | Accepted | 4    |
+| 0011 | [Kinematic drone as an explicit state machine](0011-kinematic-drone-state-machine.md)                   | Accepted | 5    |
+| 0012 | [Agent-caused errors are values; programming errors throw](0012-agent-errors-as-values.md)              | Accepted | 5    |
+| 0013 | [Wind as a pure function of time, with autopilot compensation](0013-wind-model-and-compensation.md)     | Accepted | 6    |
+| 0014 | [Battery model, return reserve and automatic return-to-home](0014-battery-reserve-and-return-home.md)   | Accepted | 7    |
+| 0015 | [Habitat-bound animals, one sector each](0015-habitat-bound-animals.md)                                 | Accepted | 8    |
+| 0016 | [Validated scenarios, one simulation facade and a JSONL trace](0016-scenario-simulation-and-trace.md)   | Accepted | 9    |
+| 0017 | [A minimal viewer that replays traces](0017-minimal-replay-viewer.md)                                   | Accepted | 10   |
+| 0018 | [One camera definition and an imperfect sensor](0018-camera-and-sensor-model.md)                        | Accepted | 11   |
+| 0019 | [A command layer that enforces and records the safety rules](0019-command-layer-and-safety-rules.md)    | Accepted | 12   |
+| 0020 | [Piloted mode: a person flies through the agent's command layer](0020-piloted-mode.md)                  | Accepted | 19   |
+| 0021 | [The ground truth has its own entry point](0021-truth-api-with-its-own-entry-point.md)                  | Accepted | 13   |
+| 0022 | [The MCP server is a thin translator over the command layer](0022-mcp-server-over-the-command-layer.md) | Accepted | 14   |

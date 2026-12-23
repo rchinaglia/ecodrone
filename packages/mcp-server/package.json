@@ -1,0 +1,19 @@
+{
+  "name": "@ecodrone/mcp-server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "MCP server that exposes the drone's commands as tools.",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@ecodrone/core": "workspace:*",
+    "@modelcontextprotocol/server": "2.6.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.6.0"
+  }
+}

@@ -1,8 +1,17 @@
 import type { Species } from "./animals.js";
-import type { CommandErrorCode, CommandResult } from "./drone.js";
+import type { Photo } from "./camera.js";
+import type { CommandErrorCode, CommandResult, DroneSnapshot } from "./drone.js";
 import { norm, ZERO } from "./flight.js";
 import type { Vec2 } from "./geometry.js";
-import { isInsideMap, noFlyZonesAt, noFlyZonesOnPath, sectorCenter, type SectorId } from "./map.js";
+import {
+  isInsideMap,
+  noFlyZonesAt,
+  noFlyZonesOnPath,
+  sectorAt,
+  sectorCenter,
+  type SectorId,
+  type WorldMap,
+} from "./map.js";
 import {
   fencedVelocity,
   MANUAL,
@@ -39,6 +48,20 @@ export interface CountReport {
   readonly species: Species;
   readonly sector: SectorId;
   readonly count: number;
+}
+
+/** What the drone's instruments say. Nothing here comes from the ground truth. */
+export interface Telemetry {
+  /** Simulation time, ms. */
+  readonly nowMs: number;
+  readonly drone: DroneSnapshot;
+  /** Sector under the drone. */
+  readonly sector: SectorId | undefined;
+  /** Wind velocity, m/s in the map frame. */
+  readonly wind: Vec2;
+  /** Estimated energy to return home and land from here, margin included. */
+  readonly returnReserveWh: number;
+  readonly batteryCapacityWh: number;
 }
 
 /**
@@ -144,6 +167,42 @@ export class Commands {
   step(): readonly SimEvent[] {
     this.#flyManually();
     return this.#sim.step();
+  }
+
+  /**
+   * Let time pass until the drone has nothing left to do, or until `maxSeconds` of
+   * simulation. Returns everything that happened on the way.
+   */
+  runUntilIdle(maxSeconds: number): { idle: boolean; events: readonly SimEvent[] } {
+    const deadline = this.#sim.nowMs + maxSeconds * 1000;
+    const events: SimEvent[] = [];
+    while (!this.#sim.drone.isIdle()) {
+      if (this.#sim.nowMs >= deadline) return { idle: false, events };
+      events.push(...this.step());
+    }
+    return { idle: true, events };
+  }
+
+  /** The survey map: known before the mission, so it is not a secret. */
+  get map(): WorldMap {
+    return this.#sim.map;
+  }
+
+  telemetry(): Telemetry {
+    const drone = this.#sim.drone.snapshot();
+    return {
+      nowMs: this.#sim.nowMs,
+      drone,
+      sector: sectorAt(this.#sim.map, drone.position)?.id,
+      wind: this.#sim.wind,
+      returnReserveWh: this.#sim.drone.returnReserveWh(),
+      batteryCapacityWh: this.#sim.drone.spec.battery.capacityWh,
+    };
+  }
+
+  /** Photos taken so far, as the detector sees them. */
+  photos(): readonly Photo[] {
+    return this.#sim.photos();
   }
 
   /** Limit the pilot is being held at right now, if any. */
