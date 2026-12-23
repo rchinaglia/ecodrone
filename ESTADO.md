@@ -23,6 +23,7 @@ Atualizado a cada etapa. Só conteúdo técnico.
 - **Etapa 16 — agent:** interface `ChatModel` (um método, com tokens e custo), `OpenRouterModel` (fetch, até 3 tentativas só em 429/502/503, erro se o custo não vier) e `FakeModel` roteirizado. Ainda não testado com a API real. 304 testes.
 - **Etapa 17 — agent:** `runMission`, um laço próprio com limites de passos, tokens e custo, motivo de parada sempre explícito e registro JSONL separado do rastro; `mcpToolbox` liga o laço ao servidor MCP. O `FakeModel` completa "Conte os jacarés do setor B" com 30 fotos em 35 chamadas. Média de 12 sementes: 9 reais, 8,4 fotografados, 6,7 detectados, 6,7 reportados. 316 testes.
 - **Etapa 18 — agent:** `pnpm mission "..."` inicia o servidor MCP em outro processo, voa com um modelo do OpenRouter e salva `agent.jsonl` e `trace.jsonl` em `runs/`; orçamento sempre presente. Testado com o modelo falso; falta a primeira execução com modelo real. 326 testes.
+- **Etapa 20 — evals:** `pnpm evals` voa 6 missões fixas e gera relatório em Markdown e JSON; nota calculada só pelo rastro, igual para modelo, roteiro e humano (`--human arquivo`); modelo real só com `--real`, chave e orçamento. Piloto de referência: erro relativo de 40%, zero violações. 336 testes.
 
 ## Em andamento
 
@@ -30,7 +31,7 @@ Atualizado a cada etapa. Só conteúdo técnico.
 
 ## Próximo passo
 
-- **Etapa 20 — evals:** conjunto de missões, métricas e relatório.
+- **Etapa 21 — evals:** agentes ruins de propósito.
 - ⛔ Primeira execução com modelo real: precisa da chave no `.env`.
 
 ## Decisões
@@ -74,3 +75,4 @@ As decisões de arquitetura têm registro completo (contexto, alternativas, cons
 | `ChatModel` de um método; resposta sem custo é erro; poucas repetições (ADR 0024)                                                                                                                                                                                 | Troca de modelo sem mexer no agente; testes grátis; custo desconhecido não pode valer zero                                                                                                         | LangChain; pacote `openai`; tabela de preços própria; streaming                                              |
 | Laço próprio do agente, limites verificados antes de cada chamada, ferramentas em ordem, dois registros (ADR 0025)                                                                                                                                                | Dá para explicar e controlar cada passo; o orçamento para antes de estourar; o registro do agente não contém a verdade                                                                             | Framework de agentes; ferramentas em paralelo; encerrar no `report`                                          |
 | `pnpm mission` com o servidor em outro processo; chave só pelo ambiente; orçamento obrigatório (ADR 0026)                                                                                                                                                         | O agente não divide memória com a verdade, e o servidor não recebe a chave                                                                                                                         | Servidor no mesmo processo; modelo padrão; chave por argumento                                               |
+| Avaliações pontuadas só pelo rastro; sem resposta conta como zero; falha do provedor fora da média (ADR 0027)                                                                                                                                                     | Modelo, roteiro e pessoa são comparáveis; ficar calado não melhora a média                                                                                                                         | Nota única; LLM como juiz; missões sorteadas                                                                 |
