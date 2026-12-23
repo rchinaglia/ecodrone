@@ -6,7 +6,7 @@
 
 A wildlife-conservation drone simulator for the Brazilian Pantanal, with a full AI layer: an LLM agent that flies missions through an MCP server, and automatic evaluations that score the agent against the simulator's ground truth.
 
-> Status: early development (Phase 1). Nothing runs yet beyond the repository tooling.
+> Status: early development (Phase 1). The simulator works and you can fly it yourself in the browser. The MCP server, the agent and the evals come next.
 
 ## Why
 
@@ -20,7 +20,7 @@ The simulator knows the truth: where every animal is, how many there are, the ba
 | `mcp-server` | Exposes drone actions as MCP tools; safety rules are enforced here, not by the agent   |
 | `agent`      | Tool-calling loop over OpenRouter, behind a `ChatModel` interface with a scripted fake |
 | `evals`      | Runs missions in Node and compares the agent's results with ground truth               |
-| `viewer`     | Minimal Three.js replay of recorded mission traces                                     |
+| `viewer`     | Three.js replay of mission traces, and a piloted mode to fly missions by hand          |
 
 ## Getting started
 
@@ -29,15 +29,17 @@ Requirements: Node.js 24 LTS (22.12+ works) and pnpm via Corepack.
 ```sh
 corepack enable        # or prefix commands with: corepack pnpm
 pnpm install
+pnpm pilot             # fly a mission in the browser (keyboard or gamepad)
+pnpm viewer            # replay a recorded mission
 pnpm check             # typecheck + lint + format check + tests
 ```
 
 ## Tests
 
-| Suite    | What it covers                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Status       |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| `core`   | Seeded RNG (reference vector, determinism, derived streams, bounds), fixed-step clock, geometry (point in polygon, segment intersection, edge cases), map (sector tiling, terrain, no-fly zones on paths), drone (state machine, kinematics, exact arrival, determinism), wind (pure function of time, query-order independence, gusts, autopilot compensation, drift), battery (power from airspeed, return reserve, BATTERY_LOW, automatic return-to-home, forced landing), animals (habitat, one sector per animal, reproducible population), scenario validation, simulation facade and trace (reference hash, JSONL round trip), camera (projection, footprint, heading, gimbal) and sensor model (detection rate, false positives, hidden truth), command layer (one test per safety rule, record of attempts) and return route around no-fly zones | ✅ 244 tests |
-| `viewer` | Trace replay: interpolation, frame conversion, demo flight                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | ✅ 8 tests   |
+| Suite    | What it covers                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Status       |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| `core`   | Seeded RNG (reference vector, determinism, derived streams, bounds), fixed-step clock, geometry (point in polygon, segment intersection, edge cases), map (sector tiling, terrain, no-fly zones on paths), drone (state machine, kinematics, exact arrival, determinism), wind (pure function of time, query-order independence, gusts, autopilot compensation, drift), battery (power from airspeed, return reserve, BATTERY_LOW, automatic return-to-home, forced landing), animals (habitat, one sector per animal, reproducible population), scenario validation, simulation facade and trace (reference hash, JSONL round trip), camera (projection, footprint, heading, gimbal) and sensor model (detection rate, false positives, hidden truth), command layer (one test per safety rule, record of attempts) and return route around no-fly zones, manual flight (sticks, geofence, random reckless pilot) and exact recreation of a mission from its trace | ✅ 256 tests |
+| `viewer` | Trace replay: interpolation, frame conversion, demo flight, keyboard and gamepad mapping, first-person camera matching the sensor model                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | ✅ 14 tests  |
 
 ## Results
 
@@ -45,7 +47,10 @@ No evaluation results yet.
 
 ## Known limitations
 
-- Nothing is simulated yet.
+- The sensor and battery numbers are plausible, not calibrated against real equipment.
+- The ground is flat, and trees neither block the drone nor the sensor's line of sight (a fixed factor per terrain stands in for that).
+- Animals stay in one sector, avoid no-fly zones and do not react to the drone.
+- A human pilot sees the live image, while the agent will only get the detector's output.
 
 ## Roadmap
 

@@ -36,16 +36,39 @@ export function inflatePolygon(polygon: Polygon, margin: number): Polygon {
   });
 }
 
+interface Obstacles {
+  readonly zones: readonly { readonly exact: Polygon; readonly buffered: Polygon }[];
+  readonly corners: readonly Vec2[];
+}
+
+/** The return estimate asks for a route at every step, so this is computed once per map. */
+const obstaclesByMap = new WeakMap<WorldMap, Obstacles>();
+
+function obstaclesOf(map: WorldMap): Obstacles {
+  let obstacles = obstaclesByMap.get(map);
+  if (obstacles === undefined) {
+    obstacles = {
+      zones: map.noFlyZones.map(({ polygon }) => ({
+        exact: polygon,
+        buffered: inflatePolygon(polygon, ZONE_CLEARANCE_M),
+      })),
+      corners: map.noFlyZones
+        // One meter outside the buffer, so that routes along its edge do not touch it.
+        .flatMap(({ polygon }) => inflatePolygon(polygon, ZONE_CLEARANCE_M + 1))
+        .filter((p) => isInsideMap(map, p)),
+    };
+    obstaclesByMap.set(map, obstacles);
+  }
+  return obstacles;
+}
+
 /**
  * Waypoints from `from` to `to` (excluded and included), or undefined if there is no way.
  * An endpoint closer to a zone than the clearance is accepted, as long as it is outside the
  * zone itself: the drone must be able to leave from wherever it legally is.
  */
 export function routeAround(map: WorldMap, from: Vec2, to: Vec2): readonly Vec2[] | undefined {
-  const zones = map.noFlyZones.map((zone) => ({
-    exact: zone.polygon,
-    buffered: inflatePolygon(zone.polygon, ZONE_CLEARANCE_M),
-  }));
+  const { zones, corners } = obstaclesOf(map);
   const isClear = (a: Vec2, b: Vec2): boolean =>
     zones.every(({ exact, buffered }) => {
       const nearZone = isPointInPolygon(a, buffered) || isPointInPolygon(b, buffered);
@@ -53,10 +76,6 @@ export function routeAround(map: WorldMap, from: Vec2, to: Vec2): readonly Vec2[
     });
   if (isClear(from, to)) return [to];
 
-  const corners = map.noFlyZones
-    // One meter outside the buffer, so that routes along its edge do not touch it.
-    .flatMap((zone) => inflatePolygon(zone.polygon, ZONE_CLEARANCE_M + 1))
-    .filter((p) => isInsideMap(map, p));
   const open = [from, ...corners, to].map((point) => ({
     point,
     cost: point === from ? 0 : Infinity,

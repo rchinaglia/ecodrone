@@ -23,3 +23,5 @@ export { createSim, Simulation, type PhotoResult, type SimEvent } from "./simula
 export * from "./camera.js";
 export * from "./route.js";
 export * from "./commands.js";
+export { MANUAL, NEUTRAL_STICKS, type Sticks } from "./manual.js";
+export { recreate } from "./recreate.js";

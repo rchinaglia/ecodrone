@@ -16,16 +16,11 @@ import {
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { headingToRotationY, toScene } from "./coords.js";
 import { demoTrace } from "./demo.js";
+import { element } from "./dom.js";
 import { Replay } from "./replay.js";
 import { buildAnimal, buildDrone, buildWorld, SKY_COLOR } from "./world.js";
 
 /** Trace player: loads a JSONL trace (or the built-in demo) and plays it back. */
-
-function element<T extends HTMLElement>(id: string, type: new () => T): T {
-  const found = document.getElementById(id);
-  if (!(found instanceof type)) throw new Error(`missing #${id}`);
-  return found;
-}
 
 const canvas = element("scene", HTMLCanvasElement);
 const info = element("info", HTMLDivElement);

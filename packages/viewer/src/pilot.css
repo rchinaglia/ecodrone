@@ -1,0 +1,151 @@
+[hidden] {
+  display: none !important;
+}
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+#mission {
+  top: 12px;
+  left: 12px;
+  max-width: 260px;
+}
+#telemetry {
+  top: 12px;
+  right: 12px;
+  width: 210px;
+}
+#readings {
+  white-space: pre-line;
+}
+.battery {
+  position: relative;
+  height: 14px;
+  margin-bottom: 8px;
+  border: 1px solid #9fb8ab;
+  border-radius: 4px;
+  overflow: hidden;
+}
+#battery-fill {
+  height: 100%;
+  background: #5fc27e;
+}
+#battery-fill.low {
+  background: #e0452f;
+}
+#battery-reserve {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #ffe066;
+}
+#wind-arrow {
+  display: inline-block;
+}
+#alert,
+#toast {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 18px;
+  border-radius: 8px;
+  text-align: center;
+}
+#alert {
+  top: 14%;
+  background: rgb(176 38 20 / 88%);
+  font-weight: 700;
+}
+#alert.warning {
+  background: rgb(150 105 0 / 88%);
+}
+#toast {
+  bottom: 9%;
+  background: rgb(10 20 16 / 88%);
+}
+#alert:empty,
+#toast:empty {
+  display: none;
+}
+#crosshair {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 26px;
+  opacity: 0.7;
+}
+#map-box {
+  right: 12px;
+  bottom: 12px;
+  padding: 6px;
+}
+#minimap {
+  display: block;
+}
+#photo-box {
+  left: 12px;
+  bottom: 12px;
+  width: 300px;
+  padding: 6px;
+}
+#photo {
+  display: block;
+  width: 100%;
+}
+#help {
+  top: 50%;
+  left: 12px;
+  transform: translateY(-50%);
+}
+#help th,
+#help td,
+#score td {
+  padding: 2px 12px 2px 0;
+  text-align: left;
+}
+dialog {
+  max-width: 440px;
+  border: 1px solid #4b6a5c;
+  border-radius: 12px;
+  padding: 20px 28px;
+  background: #12211b;
+  color: inherit;
+}
+dialog h1 {
+  margin-top: 0;
+  font-size: 20px;
+}
+dialog label {
+  display: block;
+  margin: 10px 0;
+}
+dialog input {
+  width: 130px;
+  padding: 6px 8px;
+  border: 1px solid #4b6a5c;
+  border-radius: 6px;
+  background: #0d1512;
+  color: inherit;
+  font: inherit;
+}
+#score {
+  margin-bottom: 14px;
+}
+a {
+  color: #9fd8ff;
+}
+@media (max-height: 700px), (max-width: 800px) {
+  #photo-box {
+    width: 200px;
+  }
+  #minimap {
+    width: 210px;
+  }
+  #help {
+    font-size: 12px;
+  }
+}

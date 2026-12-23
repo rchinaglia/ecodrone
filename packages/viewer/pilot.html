@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>EcoDrone piloted mode</title>
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/pilot.css" />
+  </head>
+  <body>
+    <canvas id="scene"></canvas>
+
+    <div id="hud" hidden>
+      <div id="mission" class="panel"></div>
+      <div id="telemetry" class="panel">
+        <div class="battery">
+          <div id="battery-fill"></div>
+          <div id="battery-reserve"></div>
+        </div>
+        <div id="readings"></div>
+        <div class="wind"><span id="wind-arrow">↑</span> <span id="wind-text"></span></div>
+      </div>
+      <div id="alert" role="status"></div>
+      <div id="toast" role="status"></div>
+      <div id="crosshair">+</div>
+      <div id="map-box" class="panel">
+        <canvas id="minimap" width="300" height="200"></canvas>
+      </div>
+      <div id="photo-box" class="panel" hidden>
+        <canvas id="photo" width="640" height="360"></canvas>
+        <div id="photo-text"></div>
+      </div>
+      <div id="help" class="panel">
+        <table>
+          <thead>
+            <tr>
+              <th></th>
+              <th>Keyboard</th>
+              <th>Gamepad</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Take off / land</td>
+              <td>T / L</td>
+              <td>Y / B</td>
+            </tr>
+            <tr>
+              <td>Move</td>
+              <td>W A S D</td>
+              <td>Right stick</td>
+            </tr>
+            <tr>
+              <td>Climb, descend</td>
+              <td>↑ ↓</td>
+              <td>Left stick ↕</td>
+            </tr>
+            <tr>
+              <td>Turn</td>
+              <td>← →</td>
+              <td>Left stick ↔</td>
+            </tr>
+            <tr>
+              <td>Camera up / down</td>
+              <td>R / F</td>
+              <td>RT / LT</td>
+            </tr>
+            <tr>
+              <td>Photo</td>
+              <td>Space</td>
+              <td>A</td>
+            </tr>
+            <tr>
+              <td>Change view</td>
+              <td>V</td>
+              <td>X</td>
+            </tr>
+            <tr>
+              <td>Report the count</td>
+              <td>Enter</td>
+              <td>Start</td>
+            </tr>
+            <tr>
+              <td>Pause / this help</td>
+              <td>P / H</td>
+              <td></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <dialog id="start">
+      <form method="dialog">
+        <h1>EcoDrone — piloted mode</h1>
+        <p>
+          Fly over the sector, photograph the animals, come back and report how many live there. The
+          safety rules are the ones the AI agent gets.
+        </p>
+        <label
+          >Count
+          <select id="species"></select
+        ></label>
+        <label
+          >in sector
+          <select id="sector"></select
+        ></label>
+        <label
+          >Seed
+          <input id="seed" type="number" min="0" max="4294967295" step="1" value="42" required
+        /></label>
+        <button type="submit">Start</button>
+      </form>
+    </dialog>
+
+    <dialog id="report">
+      <form>
+        <h1 id="question"></h1>
+        <p>There is only one answer per mission.</p>
+        <input id="count" type="number" min="0" step="1" required aria-label="Count" />
+        <button type="submit">Submit</button>
+        <button id="cancel" type="button">Keep flying</button>
+      </form>
+    </dialog>
+
+    <dialog id="result">
+      <h1>Result</h1>
+      <table id="score"></table>
+      <button id="download" type="button">Download trace</button>
+      <button id="again" type="button">New mission</button>
+      <p>The trace can be opened in the <a href="/">replay viewer</a>.</p>
+    </dialog>
+    <script type="module" src="/src/pilot.ts"></script>
+  </body>
+</html>

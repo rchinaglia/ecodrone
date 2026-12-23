@@ -25,3 +25,4 @@ Each record has four sections: **Context**, **Decision**, **Alternatives conside
 | 0017 | [A minimal viewer that replays traces](0017-minimal-replay-viewer.md)                                 | Accepted | 10   |
 | 0018 | [One camera definition and an imperfect sensor](0018-camera-and-sensor-model.md)                      | Accepted | 11   |
 | 0019 | [A command layer that enforces and records the safety rules](0019-command-layer-and-safety-rules.md)  | Accepted | 12   |
+| 0020 | [Piloted mode: a person flies through the agent's command layer](0020-piloted-mode.md)                | Accepted | 19   |

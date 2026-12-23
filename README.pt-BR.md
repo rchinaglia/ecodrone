@@ -6,7 +6,7 @@
 
 Um simulador de drone de conservação da fauna no Pantanal, com uma camada de IA completa: um agente LLM que voa missões por um servidor MCP e avaliações automáticas que comparam o agente com a verdade do simulador.
 
-> Status: início do desenvolvimento (Fase 1). Por enquanto só existe a base do repositório.
+> Status: início do desenvolvimento (Fase 1). O simulador funciona e você já pode pilotar no navegador. O servidor MCP, o agente e as avaliações vêm a seguir.
 
 ## Por quê
 
@@ -20,7 +20,7 @@ O simulador sabe a verdade: onde está cada animal, quantos existem, a bateria, 
 | `mcp-server` | Expõe as ações do drone como ferramentas MCP; as regras de segurança ficam aqui, não no agente               |
 | `agent`      | Laço de ferramentas sobre o OpenRouter, atrás de uma interface `ChatModel` com uma versão falsa roteirizada  |
 | `evals`      | Roda missões em Node e compara o resultado do agente com a verdade                                           |
-| `viewer`     | Reprodução mínima em Three.js dos rastros gravados das missões                                               |
+| `viewer`     | Reprodução dos rastros em Three.js e modo pilotado, para voar missões à mão                                  |
 
 ## Como rodar
 
@@ -29,15 +29,17 @@ Requisitos: Node.js 24 LTS (22.12+ funciona) e pnpm via Corepack.
 ```sh
 corepack enable        # ou prefixe os comandos com: corepack pnpm
 pnpm install
+pnpm pilot             # pilotar uma missão no navegador (teclado ou gamepad)
+pnpm viewer            # reproduzir uma missão gravada
 pnpm check             # tipos + lint + formatação + testes
 ```
 
 ## Testes
 
-| Suíte    | O que cobre                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Status        |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| `core`   | Gerador aleatório com semente (vetor de referência, determinismo, fluxos derivados, limites), relógio de passo fixo, geometria (ponto em polígono, interseção de segmentos, casos de borda), mapa (setores, terreno, zonas proibidas no caminho), drone (máquina de estados, cinemática, chegada exata, determinismo), vento (função pura do tempo, independência da ordem de consulta, rajadas, compensação, deriva), bateria (potência pela velocidade no ar, reserva de volta, BATTERY_LOW, retorno automático, pouso forçado), animais (habitat, um setor por animal, população reproduzível), validação de cenário, fachada da simulação e rastro (hash de referência, ida e volta em JSONL), câmera (projeção, área coberta, rumo, gimbal) e modelo de sensor (taxa de detecção, falsos positivos, verdade escondida), camada de comandos (um teste por regra de segurança, registro das tentativas) e rota de volta que desvia das zonas proibidas | ✅ 244 testes |
-| `viewer` | Reprodução do rastro: interpolação, conversão de eixos, voo de demonstração                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | ✅ 8 testes   |
+| Suíte    | O que cobre                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Status        |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| `core`   | Gerador aleatório com semente (vetor de referência, determinismo, fluxos derivados, limites), relógio de passo fixo, geometria (ponto em polígono, interseção de segmentos, casos de borda), mapa (setores, terreno, zonas proibidas no caminho), drone (máquina de estados, cinemática, chegada exata, determinismo), vento (função pura do tempo, independência da ordem de consulta, rajadas, compensação, deriva), bateria (potência pela velocidade no ar, reserva de volta, BATTERY_LOW, retorno automático, pouso forçado), animais (habitat, um setor por animal, população reproduzível), validação de cenário, fachada da simulação e rastro (hash de referência, ida e volta em JSONL), câmera (projeção, área coberta, rumo, gimbal) e modelo de sensor (taxa de detecção, falsos positivos, verdade escondida), camada de comandos (um teste por regra de segurança, registro das tentativas) e rota de volta que desvia das zonas proibidas, voo manual (sticks, cerca virtual, piloto imprudente sorteado) e recriação exata de uma missão pelo rastro | ✅ 256 testes |
+| `viewer` | Reprodução do rastro: interpolação, conversão de eixos, voo de demonstração, teclado e gamepad, câmera em primeira pessoa igual à do sensor                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | ✅ 14 testes  |
 
 ## Resultados
 
@@ -45,7 +47,10 @@ Ainda não há resultados de avaliação.
 
 ## Limites conhecidos
 
-- Ainda não há nada simulado.
+- Os números do sensor e da bateria são plausíveis, mas não foram calibrados com equipamento real.
+- O chão é plano, e as árvores não bloqueiam o drone nem a visão do sensor (um fator fixo por terreno faz esse papel).
+- Os animais ficam num setor só, evitam as zonas proibidas e não reagem ao drone.
+- O piloto humano vê a imagem ao vivo, e o agente vai receber só a saída do detector.
 
 ## Roadmap
 
