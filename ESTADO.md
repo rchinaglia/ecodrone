@@ -20,6 +20,7 @@ Atualizado a cada etapa. Só conteúdo técnico.
 - **Etapa 13 — core:** API da verdade em `@ecodrone/core/truth`: `trueCount` (resposta certa) e `surveyTruth` (fotografados, detectados, repetidos, falsos positivos), lendo só o rastro; o lint proíbe o acesso a partir do servidor MCP e do agente. 275 testes.
 - **Etapa 14 — mcp-server:** `packages/mcp-server` (SDK oficial v2, stdio) com `takeoff`, `land` e `read_battery`; recebe só `Commands`; o tempo de simulação passa apenas dentro das chamadas; opções `--seed`, `--scenario` e `--trace`; testes em memória e com processo separado. 283 testes.
 - **Etapa 15 — mcp-server:** `get_map`, `goto_sector`, `goto_position`, `set_altitude`, `aim_camera`, `take_photo`, `count_in_photo` e `report`; instruções do servidor só com fatos; testes de vazamento, incluindo dois mundos que só diferem onde o drone não olhou. 293 testes.
+- **Etapa 16 — agent:** interface `ChatModel` (um método, com tokens e custo), `OpenRouterModel` (fetch, até 3 tentativas só em 429/502/503, erro se o custo não vier) e `FakeModel` roteirizado. Ainda não testado com a API real. 304 testes.
 
 ## Em andamento
 
@@ -27,7 +28,7 @@ Atualizado a cada etapa. Só conteúdo técnico.
 
 ## Próximo passo
 
-- **Etapa 16 — agent:** interface `ChatModel`, cliente do OpenRouter e `FakeModel`.
+- **Etapa 17 — agent:** laço de ferramentas com limites de passos, tokens e orçamento.
 
 ## Decisões
 
@@ -67,3 +68,4 @@ As decisões de arquitetura têm registro completo (contexto, alternativas, cons
 | API da verdade em entrada própria do pacote, lendo só o rastro, com bloqueio por lint (ADR 0021)                                                                                                                                                                  | Qualquer missão pode ser pontuada depois; o agente não alcança o gabarito                                                                                                                          | Método em `Simulation`; confiar na revisão                                                                   |
 | Servidor MCP fino sobre `Commands`, SDK v2, tempo só dentro das chamadas, limites de segurança fora do schema (ADR 0022)                                                                                                                                          | O agente não pula regra nem vê a verdade; mesma sequência de chamadas, mesma missão; toda tentativa insegura é contada                                                                             | SDK v1; Python; HTTP; ferramenta de espera; tempo real                                                       |
 | Ferramentas de movimento livre além de `goto_sector`; foto separada da detecção; teste de não interferência contra vazamento (ADR 0023)                                                                                                                           | Do centro do setor a contagem seria sorte; planejar a cobertura é o que se mede; um número pode vazar sem nenhuma palavra proibida                                                                 | Ferramenta que varre o setor sozinha; só procurar palavras proibidas                                         |
+| `ChatModel` de um método; resposta sem custo é erro; poucas repetições (ADR 0024)                                                                                                                                                                                 | Troca de modelo sem mexer no agente; testes grátis; custo desconhecido não pode valer zero                                                                                                         | LangChain; pacote `openai`; tabela de preços própria; streaming                                              |
