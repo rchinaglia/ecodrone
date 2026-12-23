@@ -1,4 +1,4 @@
-import type { Trace, TraceAnimals, TraceEvent, TraceFrame } from "@ecodrone/core";
+import type { Trace, TraceAnimals, TraceEvent, TraceFrame, TracePhoto } from "@ecodrone/core";
 
 /** Turns a sampled trace into a continuous motion: positions at any instant. */
 
@@ -45,6 +45,7 @@ function around<T extends { readonly t: number }>(items: readonly T[], t: number
 
 export class Replay {
   readonly frames: readonly TraceFrame[];
+  readonly photos: readonly TracePhoto[];
   readonly durationMs: number;
   readonly #animals: readonly TraceAnimals[];
   readonly #events: readonly TraceEvent[];
@@ -53,6 +54,7 @@ export class Replay {
     this.frames = trace.entries.filter((e) => e.type === "frame");
     this.#animals = trace.entries.filter((e) => e.type === "animals");
     this.#events = trace.entries.filter((e) => e.type === "event");
+    this.photos = trace.entries.filter((e) => e.type === "photo");
     this.durationMs = this.frames.at(-1)?.t ?? 0;
   }
 
@@ -67,6 +69,8 @@ export class Replay {
         x: lerp(a.x, b.x, k),
         y: lerp(a.y, b.y, k),
         altitude: lerp(a.altitude, b.altitude, k),
+        heading: lerpAngle(a.heading, b.heading, k),
+        gimbal: lerp(a.gimbal, b.gimbal, k),
         energyWh: lerp(a.energyWh, b.energyWh, k),
       },
       animals: p.poses.map((from, i) => {

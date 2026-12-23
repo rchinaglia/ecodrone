@@ -6,6 +6,7 @@ import {
   Group,
   Line,
   LineBasicMaterial,
+  LineLoop,
   PerspectiveCamera,
   Scene,
   Vector3,
@@ -13,7 +14,7 @@ import {
   type Mesh,
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { toScene } from "./coords.js";
+import { headingToRotationY, toScene } from "./coords.js";
 import { demoTrace } from "./demo.js";
 import { Replay } from "./replay.js";
 import { buildAnimal, buildDrone, buildWorld, SKY_COLOR } from "./world.js";
@@ -45,6 +46,8 @@ interface Stage {
   readonly scene: Scene;
   readonly drone: Group;
   readonly animals: readonly Mesh[];
+  /** Outline of the ground covered by each photo, shown once it has been taken. */
+  readonly footprints: readonly LineLoop[];
 }
 
 let stage = createStage(demoTrace());
@@ -65,9 +68,16 @@ function createStage(trace: Trace): Stage {
     new BufferGeometry().setFromPoints(replay.frames.map((f) => toScene(f, f.altitude))),
     new LineBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.7 }),
   );
-  scene.add(drone, trail, ...animals);
+  const footprints = replay.photos.map(
+    ({ photo }) =>
+      new LineLoop(
+        new BufferGeometry().setFromPoints(photo.footprint.map((p) => toScene(p, 0.5))),
+        new LineBasicMaterial({ color: "#ffe066" }),
+      ),
+  );
+  scene.add(drone, trail, ...animals, ...footprints);
   timeInput.max = String(replay.durationMs);
-  return { replay, scene, drone, animals };
+  return { replay, scene, drone, animals, footprints };
 }
 
 function viewDrone(): void {
@@ -85,6 +95,7 @@ function update(): void {
   const { frame, animals, lastEvent } = stage.replay.at(timeMs);
   const before = stage.drone.position.clone();
   stage.drone.position.copy(toScene(frame, frame.altitude));
+  stage.drone.rotation.y = headingToRotationY(frame.heading);
   if (following) {
     const moved = stage.drone.position.clone().sub(before);
     camera.position.add(moved);
@@ -92,12 +103,19 @@ function update(): void {
   }
   animals.forEach(([x, y], i) => stage.animals[i]?.position.copy(toScene({ x, y }, 2)));
 
+  const taken = stage.replay.photos.filter((p) => p.t <= timeMs);
+  stage.footprints.forEach((outline, i) => (outline.visible = i < taken.length));
+  const lastPhoto = taken.at(-1)?.photo;
+
   const { scenario, seed } = stage.replay.trace.header;
   info.textContent = [
     `${scenario.id} · seed ${String(seed)}`,
     `${(timeMs / 1000).toFixed(1)} s · ${frame.state}${frame.emergency === "none" ? "" : ` · ${frame.emergency}`}`,
     `sector ${sectorAt(scenarioMap(scenario), frame)?.id ?? "outside"} · altitude ${frame.altitude.toFixed(0)} m`,
     `battery ${frame.energyWh.toFixed(1)} Wh · wind ${Math.hypot(frame.windX, frame.windY).toFixed(1)} m/s`,
+    ...(lastPhoto === undefined
+      ? []
+      : [`${lastPhoto.id}: ${String(lastPhoto.detections.length)} detections`]),
     ...(lastEvent === undefined ? [] : [`event: ${lastEvent.event.type}`]),
   ].join("\n");
   timeInput.value = String(timeMs);

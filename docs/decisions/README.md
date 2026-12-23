@@ -23,3 +23,4 @@ Each record has four sections: **Context**, **Decision**, **Alternatives conside
 | 0015 | [Habitat-bound animals, one sector each](0015-habitat-bound-animals.md)                               | Accepted | 8    |
 | 0016 | [Validated scenarios, one simulation facade and a JSONL trace](0016-scenario-simulation-and-trace.md) | Accepted | 9    |
 | 0017 | [A minimal viewer that replays traces](0017-minimal-replay-viewer.md)                                 | Accepted | 10   |
+| 0018 | [One camera definition and an imperfect sensor](0018-camera-and-sensor-model.md)                      | Accepted | 11   |

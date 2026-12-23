@@ -1,8 +1,23 @@
 import { createAnimals, type Animal, type AnimalSnapshot } from "./animals.js";
+import {
+  DEFAULT_CAMERA_SPEC,
+  footprint,
+  senseAnimals,
+  type CameraPose,
+  type CameraSpec,
+  type Photo,
+  type PhotoTruth,
+} from "./camera.js";
 import { FixedClock } from "./clock.js";
-import { DEFAULT_DRONE_SPEC, Drone, type DroneEvent, type DroneState } from "./drone.js";
+import {
+  DEFAULT_DRONE_SPEC,
+  Drone,
+  type CommandResult,
+  type DroneEvent,
+  type DroneState,
+} from "./drone.js";
 import type { Vec2 } from "./geometry.js";
-import type { WorldMap } from "./map.js";
+import { sectorAt, type WorldMap } from "./map.js";
 import { Rng } from "./rng.js";
 import { parseScenario, scenarioMap, type Scenario } from "./scenario.js";
 import { round3, TRACE_FORMAT, type Trace, type TraceEntry, type TraceHeader } from "./trace.js";
@@ -11,6 +26,9 @@ import { Wind } from "./wind.js";
 /** Sampling intervals of the trace, in simulation milliseconds. */
 const FRAME_INTERVAL_MS = 200;
 const ANIMALS_INTERVAL_MS = 2000;
+
+export type PhotoResult =
+  { readonly ok: true; readonly photo: Photo } | Extract<CommandResult, { ok: false }>;
 
 /**
  * One running world: the only place that owns the clock and decides the order of a step.
@@ -23,11 +41,14 @@ export class Simulation {
   readonly scenario: Scenario;
   readonly map: WorldMap;
   readonly drone: Drone;
+  readonly cameraSpec: CameraSpec = DEFAULT_CAMERA_SPEC;
   readonly #clock: FixedClock;
   readonly #wind: Wind;
   readonly #animals: readonly Animal[];
   readonly #header: TraceHeader;
   readonly #entries: TraceEntry[] = [];
+  readonly #cameraRng: Rng;
+  readonly #photos: { readonly photo: Photo; readonly truth: PhotoTruth }[] = [];
   #lastState: DroneState | undefined;
 
   constructor(scenario: Scenario, seed: number) {
@@ -37,6 +58,7 @@ export class Simulation {
     this.map = scenarioMap(scenario);
     this.#clock = new FixedClock(scenario.stepMs);
     this.#wind = new Wind(scenario.wind, rng.derive("wind"));
+    this.#cameraRng = rng.derive("camera");
     this.#animals = createAnimals(this.map, scenario.population, rng.derive("animals"));
     const { home, initialEnergyWh } = scenario.drone;
     this.drone = new Drone(
@@ -66,6 +88,56 @@ export class Simulation {
   /** Ground truth. For the viewer and the evals, never for the agent. */
   animals(): AnimalSnapshot[] {
     return this.#animals.map((animal) => animal.snapshot());
+  }
+
+  cameraPose(): CameraPose {
+    const { position, altitude, heading, gimbalPitch } = this.drone.snapshot();
+    return { position, altitude, heading, pitch: gimbalPitch };
+  }
+
+  /** Photos taken so far, without the truth about them. */
+  photos(): readonly Photo[] {
+    return this.#photos.map(({ photo }) => photo);
+  }
+
+  /** Photograph what the camera sees now. Takes no simulation time. */
+  takePhoto(): PhotoResult {
+    const { state } = this.drone;
+    if (state !== "flying") {
+      return {
+        ok: false,
+        code: "INVALID_STATE",
+        message: `cannot take a photo while ${state}`,
+      };
+    }
+    const id = `photo-${String(this.#photos.length + 1)}`;
+    const pose = this.cameraPose();
+    const { detections, truth } = senseAnimals(
+      this.cameraSpec,
+      this.map,
+      pose,
+      this.animals(),
+      // One stream per photo: what one photo draws never changes the next one.
+      this.#cameraRng.derive(id),
+    );
+    const sector = sectorAt(this.map, pose.position)?.id;
+    // Rounded like the trace, so the caller and the trace hold exactly the same photo.
+    const photo = roundDeep({
+      id,
+      t: this.nowMs,
+      ...(sector === undefined ? {} : { sector }),
+      pose,
+      footprint: footprint(this.cameraSpec, pose),
+      detections,
+    }) as Photo;
+    this.#photos.push({ photo, truth });
+    this.#entries.push({
+      type: "photo",
+      t: this.nowMs,
+      photo: { ...photo, footprint: [...photo.footprint], detections: [...photo.detections] },
+      truth: { inFrame: [...truth.inFrame], sources: [...truth.sources] },
+    });
+    return { ok: true, photo };
   }
 
   /** Advance one fixed step. Returns the drone's events. */
@@ -120,6 +192,8 @@ export class Simulation {
         altitude: round3(s.altitude),
         vx: round3(s.groundVelocity.x),
         vy: round3(s.groundVelocity.y),
+        heading: round3(s.heading),
+        gimbal: round3(s.gimbalPitch),
         energyWh: round3(s.energyWh),
         emergency: s.emergency,
         windX: round3(wind.x),

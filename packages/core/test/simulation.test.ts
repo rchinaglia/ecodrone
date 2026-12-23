@@ -16,11 +16,12 @@ function flyReferenceMission(seed: number): Simulation {
   const steps = [
     () => drone.takeOff(40),
     () => drone.goTo({ x: 1500, y: 700 }),
+    () => sim.takePhoto(),
     () => drone.goTo(drone.home),
     () => drone.land(),
   ];
   for (const command of steps) {
-    expect(command()).toEqual({ ok: true });
+    expect(command().ok).toBe(true);
     expect(sim.runUntilIdle(300)).toBe(true);
   }
   return sim;
@@ -60,7 +61,7 @@ describe("determinism", () => {
     // If this fails, simulation behavior or the trace format changed. When that is
     // intended, update the hash in the same commit that explains the change.
     expect(sha256(jsonl(flyReferenceMission(42)))).toBe(
-      "13e28459d24bfe4d88e9aec8f64c427f31f846e41b7aa45370fe9b1093f4baa1",
+      "0341d8705e7a88aa7fd393a2db6a57e04ff455823bdb161959530b8d41fd0b5c",
     );
   });
 });

@@ -14,6 +14,7 @@ Atualizado a cada etapa. Só conteúdo técnico.
 - **Etapa 8 — core:** capivara, jacaré, tuiuiú e onça com preferência por terreno e distância da água, distribuição por semente e passeio aleatório que nunca sai do habitat, do setor nem entra em zona proibida; uma sequência aleatória por animal. 199 testes.
 - **Etapa 9 — core:** cenário validado por zod, `createSim(cenário, semente)` como única dona do relógio e da ordem do passo (50 ms), rastro JSONL (cabeçalho, quadros, animais, eventos) e teste de hash de referência. 212 testes.
 - **Etapa 10 — viewer:** `packages/viewer` (Vite + Three.js) reproduz um rastro JSONL ou um voo de demonstração, com linha do tempo, velocidade e duas vistas; o rastro passou a gravar um quadro a cada mudança de estado; o CI verifica tipos e compila o viewer. 220 testes.
+- **Etapa 11 — core:** rumo e gimbal no drone; câmera única em `camera.ts` (projeção, área coberta); sensor imperfeito (tamanho em pixels × terreno, 6% de falsos positivos, posição estimada); `takePhoto()` devolve só a foto, e a verdade vai para o rastro. 237 testes.
 
 ## Em andamento
 
@@ -21,7 +22,7 @@ Atualizado a cada etapa. Só conteúdo técnico.
 
 ## Próximo passo
 
-- **Etapa 11 — core:** rumo do drone, câmera com gimbal e modelo de sensor.
+- **Etapa 12 — core:** camada de comandos com as regras de segurança.
 
 ## Decisões
 
@@ -55,3 +56,4 @@ As decisões de arquitetura têm registro completo (contexto, alternativas, cons
 | Cada animal fica num setor só e fora das zonas proibidas; uma sequência aleatória por animal (ADR 0015)                                                                                                                                                           | A verdade da contagem tem um valor único durante toda a missão; mudar uma espécie não mexe nas outras                                                                                              | Movimento livre entre setores; atração suave ao habitat; sequência única                                     |
 | Cenário validado por zod; `Simulation` dona da ordem do passo; rastro JSONL amostrado e arredondado, com hash de referência (ADR 0016)                                                                                                                            | Uma só porta de entrada para MCP, avaliações e viewer; qualquer mudança de comportamento aparece no teste                                                                                          | Validação à mão; gravar todos os passos; JSON único; formato binário                                         |
 | Viewer só reproduz o rastro, com interpolação pura e testada; um módulo só converte os eixos (ADR 0017)                                                                                                                                                           | Qualquer missão pode ser vista depois, inclusive as do CI                                                                                                                                          | Só simulação ao vivo; React Three Fiber; engine de jogos                                                     |
+| Uma câmera só, definida no `core`; detecção por tamanho em pixels × visibilidade do terreno, com falsos positivos; foto e verdade separadas (ADR 0018)                                                                                                            | Altitude vira uma escolha real; piloto, sensor e Fase 3 veem a mesma coisa; o agente não recebe o gabarito                                                                                         | Sensor perfeito; erro fixo; detector de verdade já; câmera definida no viewer                                |

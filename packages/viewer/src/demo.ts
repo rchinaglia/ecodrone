@@ -11,6 +11,7 @@ export function demoTrace(seed = 42): Trace {
     for (const y of [near, far]) {
       drone.goTo({ x, y });
       sim.runUntilIdle(300);
+      sim.takePhoto();
     }
   }
   drone.goTo(drone.home);

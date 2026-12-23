@@ -10,6 +10,7 @@ import { scenarioSchema } from "./scenario.js";
  *   header   first line: format, seed and scenario, enough to recreate the simulation
  *   frame    drone and wind, sampled at a fixed simulation interval
  *   animals  position of every animal (same order as the header), sampled less often
+ *   photo    a photo: pose, detections and, separately, what really was in it
  *   event    something notable: return-to-home started, battery depleted, ...
  *
  * `t` is simulation time in integer milliseconds. The trace contains the ground truth
@@ -40,6 +41,8 @@ const frameSchema = z.object({
   /** Ground velocity, m/s. */
   vx: z.number(),
   vy: z.number(),
+  heading: z.number(),
+  gimbal: z.number(),
   energyWh: z.number(),
   emergency: z.enum(["none", "return_home", "forced_landing"]),
   /** Wind velocity, m/s. */
@@ -60,12 +63,49 @@ const eventSchema = z.object({
   event: z.looseObject({ type: z.string() }),
 });
 
-const entrySchema = z.discriminatedUnion("type", [frameSchema, animalsSchema, eventSchema]);
+const pointSchema = z.object({ x: z.number(), y: z.number() });
+
+const photoSchema = z.object({
+  type: z.literal("photo"),
+  t: time,
+  photo: z.object({
+    id: z.string(),
+    t: time,
+    sector: z.enum(SECTOR_IDS).optional(),
+    pose: z.object({
+      position: pointSchema,
+      altitude: z.number(),
+      heading: z.number(),
+      pitch: z.number(),
+    }),
+    footprint: z.array(pointSchema),
+    detections: z.array(
+      z.object({
+        species: z.enum(SPECIES),
+        confidence: z.number(),
+        image: z.object({ u: z.number(), v: z.number() }),
+        ground: pointSchema,
+      }),
+    ),
+  }),
+  truth: z.object({
+    inFrame: z.array(z.string()),
+    sources: z.array(z.string().nullable()),
+  }),
+});
+
+const entrySchema = z.discriminatedUnion("type", [
+  frameSchema,
+  animalsSchema,
+  eventSchema,
+  photoSchema,
+]);
 
 export type TraceHeader = z.infer<typeof headerSchema>;
 export type TraceFrame = z.infer<typeof frameSchema>;
 export type TraceAnimals = z.infer<typeof animalsSchema>;
 export type TraceEvent = z.infer<typeof eventSchema>;
+export type TracePhoto = z.infer<typeof photoSchema>;
 export type TraceEntry = z.infer<typeof entrySchema>;
 
 export interface Trace {
