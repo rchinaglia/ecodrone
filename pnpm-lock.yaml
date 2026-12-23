@@ -215,6 +215,9 @@ importers:
 
   packages/agent:
     dependencies:
+      '@ecodrone/mcp-server':
+        specifier: workspace:*
+        version: link:../mcp-server
       '@modelcontextprotocol/client':
         specifier: 2.6.0
         version: 2.6.0
@@ -225,9 +228,6 @@ importers:
       '@ecodrone/core':
         specifier: workspace:*
         version: link:../core
-      '@ecodrone/mcp-server':
-        specifier: workspace:*
-        version: link:../mcp-server
 
   packages/core:
     dependencies:

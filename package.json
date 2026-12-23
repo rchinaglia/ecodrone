@@ -16,6 +16,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "tsc -p tsconfig.json && tsc -p packages/viewer/tsconfig.json && eslint . && prettier --check . && vitest run",
+    "mission": "tsx packages/agent/src/main.ts",
     "viewer": "vite packages/viewer",
     "pilot": "vite packages/viewer --open /pilot.html",
     "viewer:build": "vite build packages/viewer"

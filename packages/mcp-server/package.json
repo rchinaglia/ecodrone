@@ -6,7 +6,8 @@
   "description": "MCP server that exposes the drone's commands as tools.",
   "license": "MIT",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./main": "./src/main.ts"
   },
   "dependencies": {
     "@ecodrone/core": "workspace:*",

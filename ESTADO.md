@@ -22,6 +22,7 @@ Atualizado a cada etapa. Só conteúdo técnico.
 - **Etapa 15 — mcp-server:** `get_map`, `goto_sector`, `goto_position`, `set_altitude`, `aim_camera`, `take_photo`, `count_in_photo` e `report`; instruções do servidor só com fatos; testes de vazamento, incluindo dois mundos que só diferem onde o drone não olhou. 293 testes.
 - **Etapa 16 — agent:** interface `ChatModel` (um método, com tokens e custo), `OpenRouterModel` (fetch, até 3 tentativas só em 429/502/503, erro se o custo não vier) e `FakeModel` roteirizado. Ainda não testado com a API real. 304 testes.
 - **Etapa 17 — agent:** `runMission`, um laço próprio com limites de passos, tokens e custo, motivo de parada sempre explícito e registro JSONL separado do rastro; `mcpToolbox` liga o laço ao servidor MCP. O `FakeModel` completa "Conte os jacarés do setor B" com 30 fotos em 35 chamadas. Média de 12 sementes: 9 reais, 8,4 fotografados, 6,7 detectados, 6,7 reportados. 316 testes.
+- **Etapa 18 — agent:** `pnpm mission "..."` inicia o servidor MCP em outro processo, voa com um modelo do OpenRouter e salva `agent.jsonl` e `trace.jsonl` em `runs/`; orçamento sempre presente. Testado com o modelo falso; falta a primeira execução com modelo real. 326 testes.
 
 ## Em andamento
 
@@ -29,8 +30,8 @@ Atualizado a cada etapa. Só conteúdo técnico.
 
 ## Próximo passo
 
-- **Etapa 18 — agent:** `pnpm mission "..."` com um modelo real. ⛔ Precisa da chave do OpenRouter no `.env` local e da aprovação do gasto.
-- Confirmar nessa etapa: formato real das respostas, unidade de `usage.cost` e custo por missão.
+- **Etapa 20 — evals:** conjunto de missões, métricas e relatório.
+- ⛔ Primeira execução com modelo real: precisa da chave no `.env`.
 
 ## Decisões
 
@@ -72,3 +73,4 @@ As decisões de arquitetura têm registro completo (contexto, alternativas, cons
 | Ferramentas de movimento livre além de `goto_sector`; foto separada da detecção; teste de não interferência contra vazamento (ADR 0023)                                                                                                                           | Do centro do setor a contagem seria sorte; planejar a cobertura é o que se mede; um número pode vazar sem nenhuma palavra proibida                                                                 | Ferramenta que varre o setor sozinha; só procurar palavras proibidas                                         |
 | `ChatModel` de um método; resposta sem custo é erro; poucas repetições (ADR 0024)                                                                                                                                                                                 | Troca de modelo sem mexer no agente; testes grátis; custo desconhecido não pode valer zero                                                                                                         | LangChain; pacote `openai`; tabela de preços própria; streaming                                              |
 | Laço próprio do agente, limites verificados antes de cada chamada, ferramentas em ordem, dois registros (ADR 0025)                                                                                                                                                | Dá para explicar e controlar cada passo; o orçamento para antes de estourar; o registro do agente não contém a verdade                                                                             | Framework de agentes; ferramentas em paralelo; encerrar no `report`                                          |
+| `pnpm mission` com o servidor em outro processo; chave só pelo ambiente; orçamento obrigatório (ADR 0026)                                                                                                                                                         | O agente não divide memória com a verdade, e o servidor não recebe a chave                                                                                                                         | Servidor no mesmo processo; modelo padrão; chave por argumento                                               |

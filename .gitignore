@@ -13,6 +13,9 @@ coverage/
 .env.*
 !.env.example
 
+# Mission logs, traces and eval reports
+runs/
+
 # Logs
 *.log
 
