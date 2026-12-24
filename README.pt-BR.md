@@ -10,7 +10,7 @@ Um simulador de drone de conservação da fauna no Pantanal, com uma camada de I
 
 _O modo pilotado, gravado com o dobro da velocidade e teclas roteirizadas. O agente de IA voa no mesmo mundo, com os mesmos comandos e regras de segurança._
 
-> Status: o código da Fase 1 está completo. Você pode pilotar o drone no navegador, e um agente pode voar as mesmas missões pelo servidor MCP. **Ainda não há resultado com um modelo de linguagem real**: os números abaixo são de pilotos roteirizados.
+> Status: o código da Fase 1 está completo. Você pode pilotar o drone no navegador, e um agente pode voar as mesmas missões pelo servidor MCP. **Até agora, um modelo real foi medido, um gratuito, e ele foi mal**: [veja como](#resultados). Modelos mais fortes são o próximo passo.
 
 ## Por quê
 
@@ -88,14 +88,14 @@ Opções: `--seed`, `--scenario arquivo.json` e `--trace missao.jsonl`. O rastro
 
 ## Testes
 
-361 testes, executados pelo CI em Node 22 e 24, junto com tipos, lint e formatação.
+365 testes, executados pelo CI em Node 22 e 24, junto com tipos, lint e formatação.
 
 | Suíte        | Testes | O que prova                                                                                         |
 | ------------ | ------ | --------------------------------------------------------------------------------------------------- |
 | `core`       | 274    | Mesma semente, mesma missão, byte a byte; um teste por regra de segurança; física, sensor e bateria |
 | `mcp-server` | 16     | As ferramentas pelo protocolo de verdade, e que a verdade do simulador não vaza                     |
 | `agent`      | 38     | Missões inteiras com um modelo roteirizado, limites de gasto, falhas do provedor                    |
-| `evals`      | 19     | Sete pilotos que falham de propósito, cada um pego pela métrica feita para ele                      |
+| `evals`      | 23     | Sete pilotos que falham de propósito, cada um pego pela métrica feita para ele                      |
 | `viewer`     | 14     | O que o piloto vê é o que o sensor mede                                                             |
 
 ## Resultados
@@ -110,7 +110,7 @@ Seis missões como "Conte os jacarés do setor B", pontuadas pelo rastro da miss
 | Conta em dobro: soma todas as detecções   | 5,8                  | 8,5                    | 0                  | 100%          |
 | Descuidado: deixa o drone no ar           | 4,8                  | 5,0                    | 0                  | 0%            |
 
-**O primeiro modelo real** foi um gratuito, o `nvidia/nemotron-3.5-lightning:free`. Ele concluiu as seis missões e respondeu **zero animais em todas** (erro médio de 8,8), porque suas poucas fotos cobriram 1% ou 2% de cada setor. Pedir que voltasse à base e dissesse quanto tinha visto melhorou o relato, mas não a varredura: ele voltou em 5 de 6 missões, em vez de nenhuma, e continuou sem contar nada. Num dos voos ele afirmou ter coberto 18%, e o rastro mostra no máximo 2,5%. É um modelo gratuito e um voo por missão, então isso é um ponto de partida, e não um ranking: [detalhes e limites](docs/results/free-models.md) (em inglês).
+**O primeiro modelo real** foi um gratuito, o `nvidia/nemotron-3.5-lightning:free`. Ele concluiu as seis missões e respondeu **zero animais em todas** (erro médio de 8,8), porque suas poucas fotos cobriram cerca de 1% de cada setor, contra 97% do roteiro de referência. Pedir que voltasse à base e dissesse quanto tinha visto melhorou o relato, mas não a varredura: ele voltou em 5 de 6 missões, em vez de nenhuma, e continuou sem contar nada. Num dos voos ele afirmou ter coberto 18%, e o rastro mostra 2,5%. É um modelo gratuito e um voo por missão, então isso é um ponto de partida, e não um ranking: [detalhes e limites](docs/results/free-models.md) (em inglês).
 
 **O que isso já ensinou:**
 
@@ -134,11 +134,11 @@ pnpm evals --real --budget 0.60       # um modelo real: gasta créditos
 - O conjunto de avaliação é pequeno (seis missões), e quase todas as respostas ficam entre 7 e 14, o que favorece um chute fixo. Missões com números bem diferentes, incluindo zero, são a próxima melhoria.
 - Até agora, só um modelo real, um gratuito, fez a avaliação, com um voo por missão.
 - O tempo para enquanto o modelo pensa, então pairar nesse intervalo não gasta bateria.
-- O piloto humano vê a imagem ao vivo, e o agente vai receber só a saída do detector.
+- O piloto humano vê a imagem ao vivo, e o agente recebe só a saída do detector.
 
 ## Roadmap
 
-1. **Fase 1 — núcleo de IA (código completo, faltam resultados com modelo real):** motor de simulação, visual 3D, servidor MCP com regras de segurança, agente LLM, avaliações automáticas.
+1. **Fase 1 — núcleo de IA (código completo, falta medir modelos mais fortes):** motor de simulação, visual 3D, servidor MCP com regras de segurança, agente LLM, avaliações automáticas.
 2. **Fase 2 — RAG e segurança de agentes:** base de protocolos de campo e espécies, avaliações do RAG e testes com documentos que tentam enganar o agente.
 3. **Fase 3 — visão:** fotos sintéticas rotuladas pelo simulador, detector treinado em PyTorch, a diferença para fotos reais e "traga seu próprio modelo": treine, exporte para ONNX e meça nas mesmas missões.
 4. **Fase 4 — em uso:** demonstração online, Docker e o detector atrás de uma API.

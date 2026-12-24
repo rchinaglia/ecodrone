@@ -10,20 +10,20 @@ Made on 2026-12-24 with `pnpm evals --real --model nvidia/nemotron-3.5-lightning
 
 | Mission    | Truth | Answer (old / new) | Photos (old / new) | Area photographed (old / new) | Area the model claimed (new) | Battery left (old / new) |
 | ---------- | ----- | ------------------ | ------------------ | ----------------------------- | ---------------------------- | ------------------------ |
-| caiman-B   | 9     | 0 / 0              | 5 / 6              | 1.4% / 1.7%                   | 1.7%                         | 65% / 82%                |
+| caiman-B   | 9     | 0 / 0              | 5 / 6              | 1.1% / 1.4%                   | 1.7%                         | 65% / 82%                |
 | capybara-A | 14    | 0 / 0              | 6 / 7              | 0.5% / 2.5%                   | **18%**                      | 79% / 78%                |
-| jabiru-E   | 11    | 0 / 0              | 8 / 6              | 0.5% / 2.1%                   | 3.5%                         | 69% / 56%                |
-| capybara-C | 10    | 0 / 0              | 7 / 5              | 1.4% / 0.9%                   | 1.7%                         | 69% / 64%                |
-| jaguar-F   | 2     | 0 / 0              | 6 / 11             | 1.2% / 1.1%                   | 2.3%                         | 44% / 45%                |
-| jabiru-D   | 7     | 0 / 0              | 8 / 4              | 0.7% / 0.4%                   | 0.6%                         | 60% / 72%                |
+| jabiru-E   | 11    | 0 / 0              | 8 / 6              | 0.5% / 1.5%                   | 3.5%                         | 69% / 56%                |
+| capybara-C | 10    | 0 / 0              | 7 / 5              | 1.3% / 0.9%                   | 1.7%                         | 69% / 64%                |
+| jaguar-F   | 2     | 0 / 0              | 6 / 11             | 0.3% / 1.1%                   | 2.3%                         | 44% / 45%                |
+| jabiru-D   | 7     | 0 / 0              | 8 / 4              | 0.7% / 0.3%                   | 0.6%                         | 60% / 72%                |
 
-Area photographed: sum of the photos' ground areas over the area of one sector (1 km²). It is an upper bound, because photos can overlap or fall outside the sector. No animal was in any photo of these twelve flights.
+Area photographed: the "sector photographed" metric of [ADR 0034](../decisions/0034-photographed-area-metric.md), measured from the traces of these flights. The reference pilot photographs 97% on average. No animal was in any photo of these twelve flights.
 
 ## What it shows
 
 - **The system works with a real model.** Twelve missions of twelve finished, with no provider failure.
-- **The instructions fixed the reporting, not the survey.** The model now goes home and says that it saw very little. It still photographs 1% or 2% of a sector and lands with half the battery or more in most missions.
-- **What a model says about its own work has to be checked.** It claimed 18% of coverage in a flight that covered at most 2.5%.
+- **The instructions fixed the reporting, not the survey.** The model now goes home and says that it saw very little. It still photographs about 1% of a sector (0.8% on average before, 1.3% after) and lands with half the battery or more in most missions.
+- **What a model says about its own work has to be checked.** It claimed 18% of coverage in a flight that covered 2.5%.
 - **One wrong digit is enough to lose the way home.** In jaguar-F, home is at (1000, 150) and the model flew to (1000, 1500), landing 1350 m away. On the way it tried to cross a no-fly zone, and the rule refused it.
 
 ## Limits of this result

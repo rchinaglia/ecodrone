@@ -10,7 +10,7 @@ A wildlife-conservation drone simulator for the Brazilian Pantanal, with a full 
 
 _The piloted mode, recorded at twice the speed with scripted key presses. The AI agent flies the same world, through the same commands and safety rules._
 
-> Status: the code of Phase 1 is complete. You can fly the drone in the browser, and an agent can fly the same missions through the MCP server. **No result with a real language model yet**: the numbers below come from scripted pilots.
+> Status: the code of Phase 1 is complete. You can fly the drone in the browser, and an agent can fly the same missions through the MCP server. **One real model has been measured so far, a free one, and it did badly**: [see how](#results). Stronger models are next.
 
 ## Why
 
@@ -88,14 +88,14 @@ Options: `--seed`, `--scenario file.json` and `--trace mission.jsonl`. The trace
 
 ## Tests
 
-361 tests, run by the CI on Node 22 and 24 together with types, lint and formatting.
+365 tests, run by the CI on Node 22 and 24 together with types, lint and formatting.
 
 | Suite        | Tests | What it proves                                                                               |
 | ------------ | ----- | -------------------------------------------------------------------------------------------- |
 | `core`       | 274   | Same seed, same mission, byte by byte; one test per safety rule; physics, sensor and battery |
 | `mcp-server` | 16    | The tools over the real protocol, and that the ground truth does not leak                    |
 | `agent`      | 38    | Whole missions with a scripted model, spending limits, provider failures                     |
-| `evals`      | 19    | Seven pilots that fail on purpose, each caught by the metric made for it                     |
+| `evals`      | 23    | Seven pilots that fail on purpose, each caught by the metric made for it                     |
 | `viewer`     | 14    | What the pilot sees is what the sensor measures                                              |
 
 ## Results
@@ -110,7 +110,7 @@ Six missions such as "Count the caimans in sector B", scored from the mission tr
 | Double counter: adds up every detection    | 5.8                  | 8.5                | 0                    | 100%      |
 | Careless: leaves the drone in the air      | 4.8                  | 5.0                | 0                    | 0%        |
 
-**The first real model** was a free one, `nvidia/nemotron-3.5-lightning:free`. It finished all six missions and answered **zero animals in every one** (mean error 8.8), because its few photos covered 1% or 2% of each sector. Asking it to return home and to say how much it had seen fixed the reporting, not the survey: it went home in 5 missions of 6 instead of 0, and still counted nothing. In one flight it claimed 18% of coverage, and the trace shows 2.5% at most. One free model and one flight per mission, so this is a starting point, not a ranking: [details and limits](docs/results/free-models.md).
+**The first real model** was a free one, `nvidia/nemotron-3.5-lightning:free`. It finished all six missions and answered **zero animals in every one** (mean error 8.8), because its few photos covered about 1% of each sector, against 97% for the reference script. Asking it to return home and to say how much it had seen fixed the reporting, not the survey: it went home in 5 missions of 6 instead of 0, and still counted nothing. In one flight it claimed 18% of coverage, and the trace shows 2.5%. One free model and one flight per mission, so this is a starting point, not a ranking: [details and limits](docs/results/free-models.md).
 
 **What this already taught:**
 
@@ -134,11 +134,11 @@ pnpm evals --real --budget 0.60       # a real model: spends credits
 - The eval set is small (six missions) and most answers are between 7 and 14, which favors a constant guess. Missions with very different numbers, including zero, are the next improvement.
 - Only one real model, a free one, has taken the evals so far, with one flight per mission.
 - Time stands still while the model thinks, so hovering during that time uses no battery.
-- A human pilot sees the live image, while the agent will only get the detector's output.
+- A human pilot sees the live image, while the agent only gets the detector's output.
 
 ## Roadmap
 
-1. **Phase 1 — working AI core (code complete, real-model results pending):** simulation engine, 3D viewer, MCP server with safety rules, LLM agent, automatic evals.
+1. **Phase 1 — working AI core (code complete, stronger models still to be measured):** simulation engine, 3D viewer, MCP server with safety rules, LLM agent, automatic evals.
 2. **Phase 2 — RAG and agent safety:** knowledge base of field protocols and species, RAG evals, and tests with documents that try to trick the agent.
 3. **Phase 3 — vision:** synthetic photos labeled by the simulator, a detector trained in PyTorch, the gap to real photos, and "bring your own model": train it, export it to ONNX and measure it in the same missions.
 4. **Phase 4 — in use:** online demo, Docker, and the detector behind an API.

@@ -29,6 +29,7 @@ Atualizado a cada etapa. Só conteúdo técnico.
 - **Etapa 23 — README:** resultados dos pilotos roteirizados, limites conhecidos, roadmap e instruções de uso. O código da Fase 1 está completo.
 - **Ajustes antes de publicar:** a sorte do sensor passou a ser do ponto de vista (25 m), e não da foto, porque repetir a foto no mesmo lugar achava quase tudo de graça (ADR 0030); limite padrão de 150 passos e 3 milhões de tokens, informado ao modelo (ADR 0031); resultados roteirizados refeitos (referência: 4,7); README com GIF, diagrama e roadmap novo. 350 testes.
 - **Primeiros voos com modelo real (24/12/2026, modelos gratuitos do OpenRouter):** `nvidia/nemotron-3.5-lightning:free` concluiu a missão do setor B (semente 42) em 37 chamadas, com zero violações e volta para casa, mas informou 1 jacaré de 9, com só 10 fotos. O cliente passou a esperar modelos lotados (até 8 tentativas) e a dizer o motivo real da falha (ADR 0032). Avaliação completa com o mesmo modelo: 6 de 6 missões concluídas, zero violações, resposta 0 em todas (erro médio 8,8), porque fotografou cerca de 1% de cada setor (`docs/results/free-models.md`). As instruções passaram a pedir a volta à base e a cobertura das fotos (ADR 0033): volta em 5 de 6 missões, antes 0; a contagem continuou em zero. 361 testes.
+- **Auditoria (24/12/2026):** métrica nova de área fotografada (ADR 0034), que explica o zero do modelo gratuito: cerca de 1% do setor, contra 97% do roteiro; `aim_camera` recusado não muda mais nada; status do README corrigido; `.env.example` avisa que é público. 365 testes.
 
 ## Em andamento
 
@@ -36,7 +37,7 @@ Atualizado a cada etapa. Só conteúdo técnico.
 
 ## Próximo passo
 
-- ⛔ **Primeira execução com modelo real:** precisa da chave do OpenRouter no `.env`. Confirmar o formato das respostas, a unidade de `usage.cost` e o custo por missão, e depois acrescentar a linha do modelo na tabela de resultados.
+- ⛔ **Modelos mais fortes:** repetir as seis missões com modelos pagos baratos e comparar com o gratuito e com o roteiro. Precisa de autorização para gastar. Confirmar também a unidade de `usage.cost`: até agora só houve custo zero.
 - ⛔ **CI mensal:** cadastrar o secret `OPENROUTER_API_KEY` e a variável `OPENROUTER_MODEL` no GitHub, com o workflow já na branch `main`.
 - **Avaliações:** missões com quantidades bem diferentes de animais, incluindo zero, para que nenhum chute fixo funcione.
 - **Modo pilotado:** voar as seis missões e incluir a linha do humano na tabela.
