@@ -10,6 +10,8 @@ export interface Summary {
   readonly answered: number;
   readonly exact: number;
   readonly home: number;
+  /** Average part of the sector that was photographed. */
+  readonly coverage: number;
   /** Sum of the errors over the sum of the animals: a sector with 2 weighs less than one with 14. */
   readonly relativeError: number;
   readonly meanAbsError: number;
@@ -50,6 +52,7 @@ export function summarize(pilot: string, all: readonly EvalRun[]): Summary {
     answered: share(({ score }) => score.answer !== null),
     exact: share(({ score }) => score.answer === score.truth),
     home: share(({ score }) => score.home),
+    coverage: over(({ score }) => score.coverage),
     relativeError: animals === 0 ? 0 : mean(errors) / animals,
     meanAbsError: mean(errors),
     sdAbsError: sd(errors),
@@ -66,7 +69,7 @@ export function summarize(pilot: string, all: readonly EvalRun[]): Summary {
   };
 }
 
-const percent = (value: number) => `${(value * 100).toFixed(0)}%`;
+const percent = (value: number, digits = 0) => `${(value * 100).toFixed(digits)}%`;
 const table = (head: readonly string[], rows: readonly (readonly string[])[]) =>
   [head, head.map(() => "---"), ...rows].map((row) => `| ${row.join(" | ")} |`).join("\n");
 
@@ -83,6 +86,7 @@ export function toMarkdown({ runs, skipped }: Suite): string {
         "Unsupported",
         "Exact",
         "Answered",
+        "Sector photographed",
         "Violations / mission",
         "Back home",
         "Model calls",
@@ -97,6 +101,7 @@ export function toMarkdown({ runs, skipped }: Suite): string {
         s.unsupported.toFixed(1),
         percent(s.exact),
         percent(s.answered),
+        percent(s.coverage, 1),
         s.violations.toFixed(1),
         percent(s.home),
         s.steps.toFixed(0),
@@ -104,14 +109,25 @@ export function toMarkdown({ runs, skipped }: Suite): string {
         `US$${s.costUsd.toFixed(4)}`,
       ]),
     ),
-    "Mean error: animals away from the right answer, ± standard deviation between missions. No answer counts as zero. Unsupported: distance between the answer and the animals detected in the photos; a low error with a high value here is a lucky guess.",
+    "Mean error: animals away from the right answer, ± standard deviation between missions. No answer counts as zero. Unsupported: distance between the answer and the animals detected in the photos; a low error with a high value here is a lucky guess. Sector photographed: ground that was inside at least one photo.",
     table(
-      ["Pilot", "Mission", "Answer", "Truth", "Photographed", "Detected", "Violations", "Stop"],
+      [
+        "Pilot",
+        "Mission",
+        "Answer",
+        "Truth",
+        "Sector photographed",
+        "Animals photographed",
+        "Detected",
+        "Violations",
+        "Stop",
+      ],
       runs.map(({ pilot, mission, score, agent }) => [
         pilot,
         mission,
         String(score.answer ?? "none"),
         String(score.truth),
+        percent(score.coverage, 1),
         String(score.survey.photographed),
         String(score.survey.detected),
         String(score.violations),

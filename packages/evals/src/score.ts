@@ -1,5 +1,13 @@
-import { SAFETY_CODES, type SectorId, type Species, type Trace } from "@ecodrone/core";
+import {
+  getSector,
+  SAFETY_CODES,
+  scenarioMap,
+  type SectorId,
+  type Species,
+  type Trace,
+} from "@ecodrone/core";
 import { surveyTruth, type SurveyTruth } from "@ecodrone/core/truth";
+import { photographedFraction } from "./coverage.js";
 
 /**
  * The score of one mission, read only from its trace. It does not matter who flew: a model,
@@ -24,6 +32,8 @@ export interface Score {
   /** Where the count was won or lost. */
   readonly survey: SurveyTruth;
   readonly photos: number;
+  /** Part of the sector that was inside at least one photo, 0..1. */
+  readonly coverage: number;
   /** On the ground at home at the end. */
   readonly home: boolean;
   /** The battery ran out in flight. */
@@ -68,6 +78,10 @@ export function scoreTrace(trace: Trace, { species, sector }: Question): Score {
     violations,
     survey,
     photos,
+    coverage: photographedFraction(
+      trace,
+      getSector(scenarioMap(trace.header.scenario), sector).bounds,
+    ),
     home: last.state === "landed" && Math.hypot(last.x - home.x, last.y - home.y) <= HOME_RADIUS_M,
     lost,
     batteryPercent: last.energyWh, // the battery has 100 Wh

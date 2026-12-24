@@ -43,6 +43,7 @@ describe("the reference pilot", () => {
     expect(run.agent).toMatchObject({ stop: "finished", toolErrors: 0 });
     expect(run.score).toMatchObject({ truth: 9, violations: 0, home: true, lost: false });
     expect(run.score.survey.photographed).toBe(9);
+    expect(run.score.coverage).toBeGreaterThan(0.95);
     expect(run.score.absError).toBeLessThanOrEqual(3);
   });
 
@@ -78,6 +79,7 @@ describe("score", () => {
   it("does not reward silence, or an answer to another question", async () => {
     expect(await fly([says("many")])).toMatchObject({ answer: null, absError: 9 });
     expect(await fly([report(9, "A"), says("")])).toMatchObject({ answer: null, absError: 9 });
+    expect((await fly([report(9), says("")])).coverage).toBe(0);
   });
 
   it("reads the same score from a file", async () => {

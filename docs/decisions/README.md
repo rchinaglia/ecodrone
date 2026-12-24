@@ -39,3 +39,4 @@ Each record has four sections: **Context**, **Decision**, **Alternatives conside
 | 0031 | [A step limit that fits a survey, and that the agent knows](0031-step-limit-the-agent-knows.md)              | Accepted | 23   |
 | 0032 | [Patience with busy models, and the real reason of a failure](0032-patience-with-busy-models.md)             | Accepted | 23   |
 | 0033 | [The instructions ask for everything the evals measure](0033-ask-for-what-is-measured.md)                    | Accepted | 23   |
+| 0034 | [The evals measure how much of the sector was photographed](0034-photographed-area-metric.md)                | Accepted | 23   |

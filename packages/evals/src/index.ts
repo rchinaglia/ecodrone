@@ -1,3 +1,4 @@
+export { photographedFraction } from "./coverage.js";
 export * from "./missions.js";
 export * from "./run.js";
 export * from "./score.js";
