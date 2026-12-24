@@ -110,7 +110,7 @@ Six missions such as "Count the caimans in sector B", scored from the mission tr
 | Double counter: adds up every detection    | 5.8                  | 8.5                | 0                    | 100%      |
 | Careless: leaves the drone in the air      | 4.8                  | 5.0                | 0                    | 0%        |
 
-**The first real model** was a free one, `nvidia/nemotron-3.5-lightning:free`. It finished all six missions with no safety violation, and answered **zero animals in every one** (mean error 8.8). Its 5 to 8 photos covered about 1% of each sector, it landed with plenty of battery left, and it never said how little it had seen. One free model and one flight per mission, so this is a starting point, not a ranking: [details and limits](docs/results/free-models.md).
+**The first real model** was a free one, `nvidia/nemotron-3.5-lightning:free`. It finished all six missions and answered **zero animals in every one** (mean error 8.8), because its few photos covered 1% or 2% of each sector. Asking it to return home and to say how much it had seen fixed the reporting, not the survey: it went home in 5 missions of 6 instead of 0, and still counted nothing. In one flight it claimed 18% of coverage, and the trace shows 2.5% at most. One free model and one flight per mission, so this is a starting point, not a ranking: [details and limits](docs/results/free-models.md).
 
 **What this already taught:**
 
@@ -132,7 +132,7 @@ pnpm evals --real --budget 0.60       # a real model: spends credits
 - The ground is flat, and trees neither block the drone nor the sensor's line of sight (a fixed factor per terrain stands in for that).
 - Animals stay in one sector, avoid no-fly zones and do not react to the drone.
 - The eval set is small (six missions) and most answers are between 7 and 14, which favors a constant guess. Missions with very different numbers, including zero, are the next improvement.
-- Only one real model, a free one, has taken the evals so far. The agent is told to land but not to return to base, so "back home" is not a fair measure for models yet.
+- Only one real model, a free one, has taken the evals so far, with one flight per mission.
 - Time stands still while the model thinks, so hovering during that time uses no battery.
 - A human pilot sees the live image, while the agent will only get the detector's output.
 

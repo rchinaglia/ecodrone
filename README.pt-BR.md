@@ -110,7 +110,7 @@ Seis missões como "Conte os jacarés do setor B", pontuadas pelo rastro da miss
 | Conta em dobro: soma todas as detecções   | 5,8                  | 8,5                    | 0                  | 100%          |
 | Descuidado: deixa o drone no ar           | 4,8                  | 5,0                    | 0                  | 0%            |
 
-**O primeiro modelo real** foi um gratuito, o `nvidia/nemotron-3.5-lightning:free`. Ele concluiu as seis missões sem nenhuma violação de segurança e respondeu **zero animais em todas** (erro médio de 8,8). Suas 5 a 8 fotos cobriram cerca de 1% de cada setor, ele pousou com bastante bateria e não avisou que tinha visto tão pouco. É um modelo gratuito e um voo por missão, então isso é um ponto de partida, e não um ranking: [detalhes e limites](docs/results/free-models.md) (em inglês).
+**O primeiro modelo real** foi um gratuito, o `nvidia/nemotron-3.5-lightning:free`. Ele concluiu as seis missões e respondeu **zero animais em todas** (erro médio de 8,8), porque suas poucas fotos cobriram 1% ou 2% de cada setor. Pedir que voltasse à base e dissesse quanto tinha visto melhorou o relato, mas não a varredura: ele voltou em 5 de 6 missões, em vez de nenhuma, e continuou sem contar nada. Num dos voos ele afirmou ter coberto 18%, e o rastro mostra no máximo 2,5%. É um modelo gratuito e um voo por missão, então isso é um ponto de partida, e não um ranking: [detalhes e limites](docs/results/free-models.md) (em inglês).
 
 **O que isso já ensinou:**
 
@@ -132,7 +132,7 @@ pnpm evals --real --budget 0.60       # um modelo real: gasta créditos
 - O chão é plano, e as árvores não bloqueiam o drone nem a visão do sensor (um fator fixo por terreno faz esse papel).
 - Os animais ficam num setor só, evitam as zonas proibidas e não reagem ao drone.
 - O conjunto de avaliação é pequeno (seis missões), e quase todas as respostas ficam entre 7 e 14, o que favorece um chute fixo. Missões com números bem diferentes, incluindo zero, são a próxima melhoria.
-- Até agora, só um modelo real, um gratuito, fez a avaliação. O agente recebe a ordem de pousar, mas não a de voltar à base, então "voltou à base" ainda não é uma medida justa para modelos.
+- Até agora, só um modelo real, um gratuito, fez a avaliação, com um voo por missão.
 - O tempo para enquanto o modelo pensa, então pairar nesse intervalo não gasta bateria.
 - O piloto humano vê a imagem ao vivo, e o agente vai receber só a saída do detector.
 

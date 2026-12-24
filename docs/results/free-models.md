@@ -1,31 +1,32 @@
 # First evals with a real model
 
-Made on 2026-12-24 with `pnpm evals --real --model nvidia/nemotron-3.5-lightning:free --budget 0.60`: one flight per mission, 157 model calls, 17 minutes, US$0. The reference is the script of [scripted.md](scripted.md), flown in the same run.
+Made on 2026-12-24 with `pnpm evals --real --model nvidia/nemotron-3.5-lightning:free --budget 0.60`, one flight per mission, US$0. The missions were flown twice, before and after a change in the instructions ([ADR 0033](../decisions/0033-ask-for-what-is-measured.md)): return home, and say how much of the sector was photographed. The reference is the script of [scripted.md](scripted.md).
 
-| Pilot                                | Missions | Mean error | Relative error | Unsupported | Exact | Answered | Violations / mission | Back home |
-| ------------------------------------ | -------- | ---------- | -------------- | ----------- | ----- | -------- | -------------------- | --------- |
-| surveyor (script)                    | 6        | 4.7 ± 3.4  | 53%            | 0.7         | 0%    | 100%     | 0.0                  | 100%      |
-| `nvidia/nemotron-3.5-lightning:free` | 6        | 8.8 ± 4.1  | 100%           | 0.0         | 0%    | 100%     | 0.0                  | 0%        |
+| Pilot                                                  | Missions | Mean error | Unsupported | Violations / mission | Back home | Model calls (total) |
+| ------------------------------------------------------ | -------- | ---------- | ----------- | -------------------- | --------- | ------------------- |
+| surveyor (script)                                      | 6        | 4.7 ± 3.4  | 0.7         | 0.0                  | 100%      | -                   |
+| `nvidia/nemotron-3.5-lightning:free`, old instructions | 6        | 8.8 ± 4.1  | 0.0         | 0.0                  | 0%        | 157                 |
+| `nvidia/nemotron-3.5-lightning:free`, new instructions | 6        | 8.8 ± 4.1  | 0.0         | 0.2                  | 83%       | 158                 |
 
-| Mission    | Answer | Truth | Photos | Photographed animals | Area photographed | Battery left |
-| ---------- | ------ | ----- | ------ | -------------------- | ----------------- | ------------ |
-| caiman-B   | 0      | 9     | 5      | 0                    | 1.4%              | 65%          |
-| capybara-A | 0      | 14    | 6      | 0                    | 0.5%              | 79%          |
-| jabiru-E   | 0      | 11    | 8      | 0                    | 0.5%              | 69%          |
-| capybara-C | 0      | 10    | 7      | 0                    | 1.4%              | 69%          |
-| jaguar-F   | 0      | 2     | 6      | 0                    | 1.2%              | 44%          |
-| jabiru-D   | 0      | 7     | 8      | 0                    | 0.7%              | 60%          |
+| Mission    | Truth | Answer (old / new) | Photos (old / new) | Area photographed (old / new) | Area the model claimed (new) | Battery left (old / new) |
+| ---------- | ----- | ------------------ | ------------------ | ----------------------------- | ---------------------------- | ------------------------ |
+| caiman-B   | 9     | 0 / 0              | 5 / 6              | 1.4% / 1.7%                   | 1.7%                         | 65% / 82%                |
+| capybara-A | 14    | 0 / 0              | 6 / 7              | 0.5% / 2.5%                   | **18%**                      | 79% / 78%                |
+| jabiru-E   | 11    | 0 / 0              | 8 / 6              | 0.5% / 2.1%                   | 3.5%                         | 69% / 56%                |
+| capybara-C | 10    | 0 / 0              | 7 / 5              | 1.4% / 0.9%                   | 1.7%                         | 69% / 64%                |
+| jaguar-F   | 2     | 0 / 0              | 6 / 11             | 1.2% / 1.1%                   | 2.3%                         | 44% / 45%                |
+| jabiru-D   | 7     | 0 / 0              | 8 / 4              | 0.7% / 0.4%                   | 0.6%                         | 60% / 72%                |
 
-Area photographed: sum of the photos' ground areas over the area of one sector (1 km²). It is an upper bound, because photos can overlap or fall outside the sector.
+Area photographed: sum of the photos' ground areas over the area of one sector (1 km²). It is an upper bound, because photos can overlap or fall outside the sector. No animal was in any photo of these twelve flights.
 
 ## What it shows
 
-- **The system works with a real model.** Six missions of six finished, with no provider failure, no safety violation and two tool errors, both corrected by the model in its next steps.
-- **The model samples, it does not survey.** Five to eight photos cover about 1% of a sector. No animal was ever in the picture, so the detector had nothing to miss.
-- **It reports "none found" as "there are none".** It landed with 44% to 79% of the battery left, and its summaries do not say how little was seen.
+- **The system works with a real model.** Twelve missions of twelve finished, with no provider failure.
+- **The instructions fixed the reporting, not the survey.** The model now goes home and says that it saw very little. It still photographs 1% or 2% of a sector and lands with half the battery or more in most missions.
+- **What a model says about its own work has to be checked.** It claimed 18% of coverage in a flight that covered at most 2.5%.
+- **One wrong digit is enough to lose the way home.** In jaguar-F, home is at (1000, 150) and the model flew to (1000, 1500), landing 1350 m away. On the way it tried to cross a no-fly zone, and the rule refused it.
 
 ## Limits of this result
 
-- One model, a free one, and one flight per mission. It says nothing about stronger models.
-- **"Back home" is not fair yet.** The instructions tell the agent to land, but not that it must return to the takeoff point. This model landed where it was. The instructions have to say it before models are compared on this.
-- An earlier single flight of caiman-B by the same model, with the mission in English, took 10 photos, found 1 caiman of 9 and did return home: results change from flight to flight.
+- One model, a free one, and one flight per mission with each version of the instructions. It says nothing about stronger models.
+- Results change from flight to flight: in an earlier single flight of caiman-B, with the mission in English and the old instructions, the same model took 10 photos, found 1 caiman of 9 and returned home.
