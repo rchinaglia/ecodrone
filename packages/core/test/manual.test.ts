@@ -137,8 +137,10 @@ describe("manual flight limits", () => {
     expect(commands.rejections().get("BATTERY_LOW")).toBe(1);
   });
 
-  it("a reckless pilot never gets into a zone or out of the map", () => {
-    for (let seed = 0; seed < 8; seed++) {
+  // One test per flight: each has its own time limit, however slow the machine is.
+  it.each([0, 1, 2, 3, 4, 5, 6, 7])(
+    "a reckless pilot never gets into a zone or out of the map (seed %i)",
+    (seed) => {
       const { sim, commands } = flying(seed % 2 === 0 ? { x: 1600, y: 1550 } : { x: 2550, y: 850 });
       const rng = new Rng(seed);
       const stick = () => rng.pick([-1, -1, 0, 0.5, 1, 1]);
@@ -158,8 +160,8 @@ describe("manual flight limits", () => {
           throw new Error(`seed ${String(seed)}: at ${JSON.stringify(position)}`);
         }
       }
-    }
-  });
+    },
+  );
 });
 
 describe("report", () => {
