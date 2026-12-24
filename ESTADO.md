@@ -27,6 +27,7 @@ Atualizado a cada etapa. Só conteúdo técnico.
 - **Etapa 21 — evals:** sete pilotos ruins de propósito (`pnpm evals --bad`), cada um ligado à métrica que deve pegá-lo. Descoberta: chutar sempre 9 erra menos (2,8) que o piloto de referência (3,5); por isso entrou a métrica de resposta sem evidência. Resultados em `docs/results/scripted.md`. 344 testes.
 - **Etapa 22 — CI agendado:** `.github/workflows/evals.yml`, uma vez por mês e manual, 3 missões, teto de US$0,30 por execução, relatório no resumo e registros como artefato; sem o secret, termina só com um aviso. Ainda não executado no GitHub. 345 testes.
 - **Etapa 23 — README:** resultados dos pilotos roteirizados, limites conhecidos, roadmap e instruções de uso. O código da Fase 1 está completo.
+- **Ajustes antes de publicar:** a sorte do sensor passou a ser do ponto de vista (25 m), e não da foto, porque repetir a foto no mesmo lugar achava quase tudo de graça (ADR 0030); limite padrão de 150 passos e 3 milhões de tokens, informado ao modelo (ADR 0031); resultados roteirizados refeitos (referência: 4,7); README com GIF, diagrama e roadmap novo. 350 testes.
 
 ## Em andamento
 

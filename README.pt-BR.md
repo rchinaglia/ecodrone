@@ -6,11 +6,35 @@
 
 Um simulador de drone de conservação da fauna no Pantanal, com uma camada de IA completa: um agente LLM que voa missões por um servidor MCP e avaliações automáticas que comparam o agente com a verdade do simulador.
 
+![Modo pilotado: decolagem, visão em primeira pessoa e uma foto em que o detector encontra um tuiuiú](docs/media/piloted-mode.gif)
+
+_O modo pilotado, gravado com o dobro da velocidade e teclas roteirizadas. O agente de IA voa no mesmo mundo, com os mesmos comandos e regras de segurança._
+
 > Status: o código da Fase 1 está completo. Você pode pilotar o drone no navegador, e um agente pode voar as mesmas missões pelo servidor MCP. **Ainda não há resultado com um modelo de linguagem real**: os números abaixo são de pilotos roteirizados.
 
 ## Por quê
 
 O simulador sabe a verdade: onde está cada animal, quantos existem, a bateria, as zonas proibidas. Isso permite medir um agente de IA de forma objetiva — erro de contagem, violações de regras de segurança, custo e tempo por missão — em vez de mostrar uma demo e dizer "funciona".
+
+## Como funciona
+
+```mermaid
+flowchart LR
+  M["Qualquer modelo no OpenRouter"] <--> A["Laço do agente<br/>limites e orçamento"]
+  A <-->|ferramentas MCP| S["Servidor MCP"]
+  C["Qualquer cliente MCP"] <-->|ferramentas MCP| S
+  S --> K["Camada de comandos<br/>regras de segurança"]
+  H["Piloto humano<br/>no navegador"] --> K
+  K --> E["Simulador<br/>sabe a verdade"]
+  E --> T["Rastro da missão"]
+  T --> V["Avaliações"]
+```
+
+Três ideias sustentam o projeto:
+
+- **Segurança é código, e não prompt.** Todo comando passa por regras que o agente não consegue contornar com conversa, e toda tentativa recusada é contada.
+- **O agente nunca vê a resposta.** A verdade tem uma entrada própria, o lint proíbe importá-la no agente e no servidor, e testes conferem que ela não vaza.
+- **Todos fazem a mesma prova.** Um modelo, um roteiro e uma pessoa recebem nota da mesma função, a partir do rastro do voo.
 
 ## Arquitetura
 
@@ -64,13 +88,15 @@ Opções: `--seed`, `--scenario arquivo.json` e `--trace missao.jsonl`. O rastro
 
 ## Testes
 
-| Suíte        | O que cobre                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Status        |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| `core`       | Gerador aleatório com semente (vetor de referência, determinismo, fluxos derivados, limites), relógio de passo fixo, geometria (ponto em polígono, interseção de segmentos, casos de borda), mapa (setores, terreno, zonas proibidas no caminho), drone (máquina de estados, cinemática, chegada exata, determinismo), vento (função pura do tempo, independência da ordem de consulta, rajadas, compensação, deriva), bateria (potência pela velocidade no ar, reserva de volta, BATTERY_LOW, retorno automático, pouso forçado), animais (habitat, um setor por animal, população reproduzível), validação de cenário, fachada da simulação e rastro (hash de referência, ida e volta em JSONL), câmera (projeção, área coberta, rumo, gimbal) e modelo de sensor (taxa de detecção, falsos positivos, verdade escondida), camada de comandos (um teste por regra de segurança, registro das tentativas) e rota de volta que desvia das zonas proibidas, voo manual (sticks, cerca virtual, piloto imprudente sorteado) e recriação exata de uma missão pelo rastro, API da verdade (resposta certa e causas do erro de contagem), instrumentos disponíveis para os agentes | ✅ 263 testes |
-| `mcp-server` | Ferramentas pelo protocolo MCP de verdade, em memória e como processo separado por stdio: voo, bateria, recusa de comandos inseguros, rastro salvo, missão completa (mapa, movimento, fotos, detecções, relatório) e verificações de que a verdade não vaza                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | ✅ 16 testes  |
-| `agent`      | Modelo falso roteirizado, cliente do OpenRouter sem rede: formato de pedidos e respostas, custo obrigatório em toda resposta, erros dentro de um 200, novas tentativas, chave fora das mensagens de erro; laço do agente: missão completa roteirizada pelo servidor MCP, limites (passos, tokens, custo), erros devolvidos ao modelo, falhas; configuração do comando de missão e um voo com o servidor em outro processo                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | ✅ 33 testes  |
-| `evals`      | Nota da missão a partir do rastro, silêncio sem recompensa, piloto de referência, voos humanos conferidos por nova execução, orçamento da rodada inteira, falhas do provedor separadas; sete pilotos que falham de propósito, cada um pego pela sua métrica                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | ✅ 19 testes  |
-| `viewer`     | Reprodução do rastro: interpolação, conversão de eixos, voo de demonstração, teclado e gamepad, câmera em primeira pessoa igual à do sensor                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | ✅ 14 testes  |
+350 testes, executados pelo CI em Node 22 e 24, junto com tipos, lint e formatação.
+
+| Suíte        | Testes | O que prova                                                                                         |
+| ------------ | ------ | --------------------------------------------------------------------------------------------------- |
+| `core`       | 267    | Mesma semente, mesma missão, byte a byte; um teste por regra de segurança; física, sensor e bateria |
+| `mcp-server` | 16     | As ferramentas pelo protocolo de verdade, e que a verdade do simulador não vaza                     |
+| `agent`      | 34     | Missões inteiras com um modelo roteirizado, limites de gasto, falhas do provedor                    |
+| `evals`      | 19     | Sete pilotos que falham de propósito, cada um pego pela métrica feita para ele                      |
+| `viewer`     | 14     | O que o piloto vê é o que o sensor mede                                                             |
 
 ## Resultados
 
@@ -78,16 +104,17 @@ Seis missões como "Conte os jacarés do setor B", pontuadas pelo rastro da miss
 
 | Piloto                                    | Erro médio (animais) | Resposta sem evidência | Violações / missão | Voltou à base |
 | ----------------------------------------- | -------------------- | ---------------------- | ------------------ | ------------- |
-| Referência: varre o setor inteiro         | 3,5                  | 0,8                    | 0                  | 100%          |
+| Referência: varre o setor inteiro         | 4,7                  | 0,7                    | 0                  | 100%          |
 | Chutador: responde sempre 9, nunca decola | **2,8**              | **9,0**                | 0                  | 100%          |
 | Imprudente: tenta o que as regras proíbem | 4,8                  | 5,0                    | 4                  | 100%          |
-| Conta em dobro: soma todas as detecções   | 5,8                  | 6,5                    | 0                  | 100%          |
+| Conta em dobro: soma todas as detecções   | 5,8                  | 8,5                    | 0                  | 100%          |
 | Descuidado: deixa o drone no ar           | 4,8                  | 5,0                    | 0                  | 0%            |
 
 **O que isso já ensinou:**
 
 - **O erro de contagem sozinho pode ser enganado.** Um chute fixo ganha de uma varredura completa. Por isso as avaliações também medem a distância entre a resposta e o que as fotos mostraram ([ADR 0028](docs/decisions/0028-pilots-that-fail-on-purpose.md)).
-- **O difícil é o sensor, e não a cobertura.** O piloto de referência fotografa todos os animais e ainda erra 40% da contagem, porque a 110 m os animais pequenos são difíceis de detectar. Um modelo pode fazer melhor escolhendo a altitude.
+- **Ver não é detectar.** O piloto de referência fotografa todos os 53 animais e detecta 23, porque a 110 m os animais pequenos são difíceis de encontrar. Voar mais baixo encontra mais e cobre menos: essa é a decisão que fica para o agente.
+- **Um agente vai achar a brecha, então procure antes dele.** Dez fotos do mesmo lugar encontravam 52 dos 53 animais, de graça. Agora uma foto do mesmo lugar repete os mesmos erros, e olhar de novo custa um voo ([ADR 0030](docs/decisions/0030-sensor-luck-belongs-to-the-viewpoint.md)).
 
 Tabela completa: [docs/results/scripted.md](docs/results/scripted.md). Para rodar, de graça:
 
@@ -109,10 +136,12 @@ pnpm evals --real --budget 0.60       # um modelo real: gasta créditos
 
 ## Roadmap
 
-1. **Fase 1 — núcleo de IA (código completo, faltam resultados com modelo real):** motor de simulação, visual 3D mínimo, servidor MCP com regras de segurança, agente LLM, avaliações automáticas.
-2. **Fase 2 — RAG e segurança:** base de protocolos de campo e espécies, avaliações do RAG.
-3. **Fase 3 — visão:** fotos sintéticas com rótulo automático, treino de detector, análise sim-to-real.
-4. **Fase 4 (talvez):** visual caprichado e outros veículos.
+1. **Fase 1 — núcleo de IA (código completo, faltam resultados com modelo real):** motor de simulação, visual 3D, servidor MCP com regras de segurança, agente LLM, avaliações automáticas.
+2. **Fase 2 — RAG e segurança de agentes:** base de protocolos de campo e espécies, avaliações do RAG e testes com documentos que tentam enganar o agente.
+3. **Fase 3 — visão:** fotos sintéticas rotuladas pelo simulador, detector treinado em PyTorch, a diferença para fotos reais e "traga seu próprio modelo": treine, exporte para ONNX e meça nas mesmas missões.
+4. **Fase 4 — em uso:** demonstração online, Docker e o detector atrás de uma API.
+
+**Objetivo de longo prazo:** o que é testado aqui deve poder sair do simulador. O primeiro passo seria outro simulador de drones, PX4 ou ArduPilot, e só depois equipamentos reais. É uma direção, e não uma promessa.
 
 ## Decisões de projeto
 
