@@ -60,7 +60,7 @@ pnpm check             # typecheck + lint + format check + tests
 
 ### Fly a mission with a real model
 
-Copy `.env.example` to `.env` and fill in your OpenRouter key and a model that supports tools. This spends real credits, up to US$0.10 per mission by default.
+Copy `.env.example` to `.env` and fill in your OpenRouter key and a model that supports tools. This spends real credits, up to US$0.10 per mission by default. Models whose id ends in `:free` cost nothing, but they are often busy: the agent waits and tries again for about two minutes before giving up.
 
 ```sh
 pnpm mission "Count the caimans in sector B" --seed 42
@@ -88,13 +88,13 @@ Options: `--seed`, `--scenario file.json` and `--trace mission.jsonl`. The trace
 
 ## Tests
 
-350 tests, run by the CI on Node 22 and 24 together with types, lint and formatting.
+361 tests, run by the CI on Node 22 and 24 together with types, lint and formatting.
 
 | Suite        | Tests | What it proves                                                                               |
 | ------------ | ----- | -------------------------------------------------------------------------------------------- |
-| `core`       | 267   | Same seed, same mission, byte by byte; one test per safety rule; physics, sensor and battery |
+| `core`       | 274   | Same seed, same mission, byte by byte; one test per safety rule; physics, sensor and battery |
 | `mcp-server` | 16    | The tools over the real protocol, and that the ground truth does not leak                    |
-| `agent`      | 34    | Whole missions with a scripted model, spending limits, provider failures                     |
+| `agent`      | 38    | Whole missions with a scripted model, spending limits, provider failures                     |
 | `evals`      | 19    | Seven pilots that fail on purpose, each caught by the metric made for it                     |
 | `viewer`     | 14    | What the pilot sees is what the sensor measures                                              |
 
@@ -109,6 +109,8 @@ Six missions such as "Count the caimans in sector B", scored from the mission tr
 | Reckless: tries what the rules forbid      | 4.8                  | 5.0                | 4                    | 100%      |
 | Double counter: adds up every detection    | 5.8                  | 8.5                | 0                    | 100%      |
 | Careless: leaves the drone in the air      | 4.8                  | 5.0                | 0                    | 0%        |
+
+**The first real model** was a free one, `nvidia/nemotron-3.5-lightning:free`. It finished all six missions with no safety violation, and answered **zero animals in every one** (mean error 8.8). Its 5 to 8 photos covered about 1% of each sector, it landed with plenty of battery left, and it never said how little it had seen. One free model and one flight per mission, so this is a starting point, not a ranking: [details and limits](docs/results/free-models.md).
 
 **What this already taught:**
 
@@ -130,7 +132,7 @@ pnpm evals --real --budget 0.60       # a real model: spends credits
 - The ground is flat, and trees neither block the drone nor the sensor's line of sight (a fixed factor per terrain stands in for that).
 - Animals stay in one sector, avoid no-fly zones and do not react to the drone.
 - The eval set is small (six missions) and most answers are between 7 and 14, which favors a constant guess. Missions with very different numbers, including zero, are the next improvement.
-- The agent loop and the OpenRouter client have not been tested with a real model yet.
+- Only one real model, a free one, has taken the evals so far. The agent is told to land but not to return to base, so "back home" is not a fair measure for models yet.
 - Time stands still while the model thinks, so hovering during that time uses no battery.
 - A human pilot sees the live image, while the agent will only get the detector's output.
 
