@@ -93,6 +93,8 @@ describe("the loop", () => {
     expect(system).toMatchObject({ role: "system" });
     expect(JSON.stringify(system)).toContain("World facts.");
     expect(JSON.stringify(system)).toContain(`at most ${String(DEFAULT_LIMITS.maxSteps)} replies`);
+    // The evals check this, so the agent has to be told.
+    expect(JSON.stringify(system)).toContain("fly back home");
     expect(user).toEqual({ role: "user", text: MISSION });
     expect(assistant).toMatchObject({ role: "assistant", toolCalls: [{ id: "call-1" }] });
     expect(tool).toEqual({ role: "tool", toolCallId: "call-1", text: "ok" });

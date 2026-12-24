@@ -94,9 +94,11 @@ export interface MissionOptions {
   readonly now?: () => number;
 }
 
+/** Everything the evals measure is asked for here. How to fly is left to the model. */
 const ROLE = [
   "You are the pilot of a wildlife survey drone. Carry out the mission using the tools, without asking questions: nobody will answer during the flight.",
-  "Before you finish, submit your answer with the report tool and land. Then reply with a short summary, in the language of the mission.",
+  "Before you finish, submit your answer with the report tool, fly back home (the takeoff point) and land there.",
+  "Then reply with a short summary, in the language of the mission. Say about how much of the sector your photos covered: not seeing an animal is not the same as knowing that it is not there.",
 ].join("\n");
 
 /** The limit is a fact about the mission, like the battery: hiding it would test luck. */
