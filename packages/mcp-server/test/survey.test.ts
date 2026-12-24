@@ -43,7 +43,14 @@ describe("survey tools", () => {
       heading_deg: 90,
       camera_pitch_deg: -45,
     });
-    expect((await call("set_altitude", { altitude_m: 80 })).drone.altitude_m).toBe(80);
+    // A refused call changes nothing, not even the half of it that was valid.
+    const refused = await call("aim_camera", { heading_deg: 180, pitch_deg: 30 });
+    expect(refused.code).toBe("INVALID_ARGUMENT");
+    expect((await call("set_altitude", { altitude_m: 80 })).drone).toMatchObject({
+      altitude_m: 80,
+      heading_deg: 90,
+      camera_pitch_deg: -45,
+    });
     const photo = await call("take_photo");
     expect(photo.photo_id).toBe("photo-1");
     expect(photo.ground_corners).toHaveLength(4);

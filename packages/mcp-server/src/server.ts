@@ -147,8 +147,9 @@ function addSurveyTools(server: McpServer, commands: Commands): void {
       }),
     },
     ({ heading_deg, pitch_deg }) => {
-      const turned = commands.setHeading(heading_deg);
-      return fly(commands, turned.ok ? commands.setGimbal(pitch_deg) : turned);
+      // The pitch first: it is the one that can be invalid, and a refused call must change nothing.
+      const tilted = commands.setGimbal(pitch_deg);
+      return fly(commands, tilted.ok ? commands.setHeading(heading_deg) : tilted);
     },
   );
 
