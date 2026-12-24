@@ -71,7 +71,13 @@ async function main(): Promise<void> {
   if (options.real) {
     if (existsSync(".env")) loadEnvFile(".env");
     const { model: id, apiKey, budgetUsd } = readModelConfig(options, process.env);
-    const model = new OpenRouterModel({ apiKey, model: id });
+    const model = new OpenRouterModel({
+      apiKey,
+      model: id,
+      onRetry: ({ ms, reason }) => {
+        console.log(`  waiting ${(ms / 1000).toFixed(0)} s, ${reason}`);
+      },
+    });
     const missionBudgetUsd = positive("mission-budget", options["mission-budget"]);
     const repeats = positive("repeat", options.repeat);
     if (missionBudgetUsd > budgetUsd) {

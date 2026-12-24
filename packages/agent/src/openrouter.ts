@@ -19,12 +19,28 @@ import {
 const URL = "https://openrouter.ai/api/v1/chat/completions";
 /** Rate limited, or the provider is temporarily unavailable. Nothing else is repeated. */
 const RETRYABLE = new Set([429, 502, 503]);
-const MAX_ATTEMPTS = 3;
+/** Waits of 1, 2, 4... seconds: about two minutes in total, unless the server asks for more. */
+const MAX_ATTEMPTS = 8;
 const FIRST_DELAY_MS = 1000;
-/** If the server asks for a longer wait, give up instead. */
-const MAX_DELAY_MS = 30_000;
+/** If the server asks for a longer wait, such as until tomorrow, give up instead. */
+const MAX_DELAY_MS = 60_000;
+/** Providers can send whole pages as the reason. */
+const MAX_REASON_LENGTH = 300;
 
-const errorSchema = z.object({ code: z.number().optional().catch(undefined), message: z.string() });
+const errorSchema = z.object({
+  code: z.number().optional().catch(undefined),
+  message: z.string(),
+  /** Why it failed, in the provider's own words. Extra information: never a reason to fail. */
+  metadata: z
+    .object({
+      raw: z.string().optional().catch(undefined),
+      provider_name: z.string().optional().catch(undefined),
+      headers: z.record(z.string(), z.unknown()).optional().catch(undefined),
+    })
+    .optional()
+    .catch(undefined),
+});
+type ProviderError = z.infer<typeof errorSchema>;
 
 const responseSchema = z.object({
   error: errorSchema.optional(),
@@ -57,12 +73,20 @@ const responseSchema = z.object({
     .optional(),
 });
 
+/** The model is busy: the same request will be sent again after `ms`. */
+export interface RetryNotice {
+  readonly ms: number;
+  readonly reason: string;
+}
+
 export interface OpenRouterOptions {
   readonly apiKey: string;
   /** Model id on OpenRouter, e.g. "provider/model-name". */
   readonly model: string;
   /** Longest wait for one reply, ms. */
   readonly timeoutMs?: number;
+  /** Called before each wait, so a person does not take it for a crash. */
+  readonly onRetry?: (notice: RetryNotice) => void;
   /** Replaced in tests, which never touch the network. */
   readonly fetch?: typeof globalThis.fetch;
   readonly sleep?: (ms: number) => Promise<void>;
@@ -72,6 +96,7 @@ export class OpenRouterModel implements ChatModel {
   readonly id: string;
   readonly #apiKey: string;
   readonly #timeoutMs: number;
+  readonly #onRetry: ((notice: RetryNotice) => void) | undefined;
   readonly #fetch: typeof globalThis.fetch;
   readonly #sleep: (ms: number) => Promise<void>;
 
@@ -81,6 +106,7 @@ export class OpenRouterModel implements ChatModel {
     this.id = options.model;
     this.#apiKey = options.apiKey;
     this.#timeoutMs = options.timeoutMs ?? 120_000;
+    this.#onRetry = options.onRetry;
     this.#fetch = options.fetch ?? globalThis.fetch;
     this.#sleep = options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms)));
   }
@@ -88,11 +114,13 @@ export class OpenRouterModel implements ChatModel {
   async complete(request: ChatRequest): Promise<ModelReply> {
     const body = JSON.stringify(this.#toBody(request));
     for (let attempt = 1; ; attempt++) {
-      const response = await this.#post(body);
-      if (response.ok) return parseReply(await readJson(response));
-      const wait = retryDelay(response, attempt);
-      if (wait === undefined) throw await httpError(response);
-      await this.#sleep(wait);
+      const { response, text } = await this.#post(body);
+      if (response.ok) return parseReply(parseJson(text));
+      const failure = httpError(response, text);
+      const ms = retryDelay(response, failure.detail, attempt);
+      if (ms === undefined) throw failure.toModelError(attempt);
+      this.#onRetry?.({ ms, reason: failure.reason });
+      await this.#sleep(ms);
     }
   }
 
@@ -109,18 +137,27 @@ export class OpenRouterModel implements ChatModel {
     };
   }
 
-  async #post(body: string): Promise<Response> {
+  /** The body is read here too: the time limit covers the whole reply, not only its start. */
+  async #post(body: string): Promise<{ response: Response; text: string }> {
+    const signal = AbortSignal.timeout(this.#timeoutMs);
     try {
-      return await this.#fetch(URL, {
+      const response = await this.#fetch(URL, {
         method: "POST",
         headers: { Authorization: `Bearer ${this.#apiKey}`, "Content-Type": "application/json" },
         body,
         redirect: "error",
-        signal: AbortSignal.timeout(this.#timeoutMs),
+        signal,
       });
+      return { response, text: await response.text() };
     } catch (cause) {
       // Not repeated: the model may have run, and been charged, before the connection failed.
-      throw new ModelError("no response from OpenRouter", { cause });
+      const seconds = String(this.#timeoutMs / 1000);
+      throw new ModelError(
+        signal.aborted
+          ? `the model took too long: no complete reply in ${seconds} s`
+          : "the connection to OpenRouter failed before a complete reply",
+        { cause },
+      );
     }
   }
 }
@@ -150,28 +187,62 @@ function toWire(message: ChatMessage) {
   }
 }
 
-function retryDelay(response: Response, attempt: number): number | undefined {
+function retryDelay(
+  response: Response,
+  error: ProviderError | undefined,
+  attempt: number,
+): number | undefined {
   if (!RETRYABLE.has(response.status) || attempt >= MAX_ATTEMPTS) return undefined;
-  const header = Number(response.headers.get("retry-after") ?? NaN);
-  const wait = Number.isFinite(header) ? header * 1000 : FIRST_DELAY_MS * 2 ** (attempt - 1);
+  const backoff = Math.min(FIRST_DELAY_MS * 2 ** (attempt - 1), MAX_DELAY_MS);
+  const wait = Math.max(backoff, requestedDelay(response, error));
   return wait <= MAX_DELAY_MS ? wait : undefined;
 }
 
-async function readJson(response: Response): Promise<unknown> {
+/** What the server asked for, ms. Zero if it did not ask. */
+function requestedDelay(response: Response, error: ProviderError | undefined): number {
+  const seconds = Number(response.headers.get("retry-after") ?? NaN);
+  if (Number.isFinite(seconds)) return seconds * 1000;
+  // OpenRouter's own limits (per minute and per day) come in the body, as a time in Unix ms.
+  const reset = Number(error?.metadata?.headers?.["X-RateLimit-Reset"] ?? NaN);
+  return Number.isFinite(reset) ? Math.max(0, reset - Date.now()) : 0;
+}
+
+function parseJson(text: string): unknown {
   try {
-    return await response.json();
+    return JSON.parse(text);
   } catch (cause) {
     throw new ModelError("OpenRouter sent a reply that is not JSON", { cause });
   }
 }
 
-async function httpError(response: Response): Promise<ModelError> {
-  const body: unknown = await response.json().catch(() => undefined);
+function httpError(response: Response, text: string) {
+  let body: unknown;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    // Not every failure comes from OpenRouter itself: a proxy answers with a web page.
+  }
   const parsed = z.object({ error: errorSchema }).safeParse(body);
-  const detail = parsed.success ? parsed.data.error.message : response.statusText;
-  return new ModelError(`OpenRouter error ${String(response.status)}: ${detail}`, {
-    status: response.status,
-  });
+  const detail = parsed.success ? parsed.data.error : undefined;
+  const { status } = response;
+  const reason = `${String(status)}: ${detail === undefined ? response.statusText : describe(detail)}`;
+  return {
+    detail,
+    reason,
+    toModelError: (attempts: number) =>
+      new ModelError(
+        `OpenRouter error ${reason}${attempts > 1 ? ` (after ${String(attempts)} attempts)` : ""}`,
+        { status },
+      ),
+  };
+}
+
+/** The message is often just "Provider returned error": the useful part is in the metadata. */
+function describe({ message, metadata }: ProviderError): string {
+  const raw = metadata?.raw?.trim();
+  if (!raw) return message;
+  const reason = raw.length > MAX_REASON_LENGTH ? `${raw.slice(0, MAX_REASON_LENGTH)}...` : raw;
+  return `${message} (${metadata?.provider_name ?? "provider"}: ${reason})`;
 }
 
 function parseReply(data: unknown): ModelReply {
@@ -184,7 +255,7 @@ function parseReply(data: unknown): ModelReply {
   // A provider can fail after the 200 was sent: the error comes in the body.
   const error = topError ?? choice?.error;
   if (error !== undefined) {
-    throw new ModelError(`the provider failed: ${error.message}`, {
+    throw new ModelError(`the provider failed: ${describe(error)}`, {
       ...(error.code === undefined ? {} : { status: error.code }),
     });
   }

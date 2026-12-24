@@ -37,3 +37,4 @@ Each record has four sections: **Context**, **Decision**, **Alternatives conside
 | 0029 | [Real models run once a month, never on pull requests](0029-scheduled-evals-with-a-real-model.md)            | Accepted | 22   |
 | 0030 | [The sensor's luck belongs to the viewpoint, not to the photo](0030-sensor-luck-belongs-to-the-viewpoint.md) | Accepted | 23   |
 | 0031 | [A step limit that fits a survey, and that the agent knows](0031-step-limit-the-agent-knows.md)              | Accepted | 23   |
+| 0032 | [Patience with busy models, and the real reason of a failure](0032-patience-with-busy-models.md)             | Accepted | 23   |

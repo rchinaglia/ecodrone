@@ -30,7 +30,13 @@ try {
 
   const result = await flyMission({
     mission,
-    model: new OpenRouterModel({ apiKey: config.apiKey, model }),
+    model: new OpenRouterModel({
+      apiKey: config.apiKey,
+      model,
+      onRetry: ({ ms, reason }) => {
+        console.log(`  waiting ${(ms / 1000).toFixed(0)} s, ${short(reason)}`);
+      },
+    }),
     seed,
     scenario,
     limits: { maxCostUsd: budgetUsd },

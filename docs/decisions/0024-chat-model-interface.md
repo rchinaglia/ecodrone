@@ -1,6 +1,6 @@
 # 0024. One small interface between the agent and any language model
 
-- Status: Accepted
+- Status: Accepted, amended by 0032
 - Date: 2026-12-23
 - Step: 16
 
