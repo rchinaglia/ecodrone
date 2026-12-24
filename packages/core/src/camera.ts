@@ -205,18 +205,61 @@ export interface SensorReading {
   readonly truth: PhotoTruth;
 }
 
-/** Simulate the detector on one photo. `rng` should be a stream of its own for the photo. */
+/** Photos closer than this to an earlier one are taken from the same viewpoint, m. */
+export const SAME_VIEWPOINT_M = 25;
+
+/**
+ * A place photos are taken from. What hides an animal, or looks like one, stays the same
+ * while the camera does not move, so all the luck of the detector belongs to the viewpoint
+ * and not to the photo: insisting from the same place repeats the same mistakes.
+ */
+export interface Viewpoint {
+  /** Pose of the first photo taken from here. */
+  readonly pose: CameraPose;
+  /** Should be a stream of its own for the viewpoint. */
+  readonly rng: Rng;
+}
+
+/** Distance between two camera positions, altitude included. Turning is not moving. */
+export function viewpointDistance(a: CameraPose, b: CameraPose): number {
+  return Math.hypot(distance(a.position, b.position), a.altitude - b.altitude);
+}
+
+/**
+ * The nearest known viewpoint this pose belongs to, if any. Compared with the first photo of
+ * each viewpoint and not with the last, so many short moves cannot stretch one forever.
+ */
+export function findViewpoint(
+  known: readonly Viewpoint[],
+  pose: CameraPose,
+): Viewpoint | undefined {
+  let nearest: Viewpoint | undefined;
+  let best = SAME_VIEWPOINT_M;
+  for (const viewpoint of known) {
+    const d = viewpointDistance(viewpoint.pose, pose);
+    if (d < best) [nearest, best] = [viewpoint, d];
+  }
+  return nearest;
+}
+
+/** Simulate the detector on one photo. */
 export function senseAnimals(
   spec: CameraSpec,
   map: WorldMap,
   pose: CameraPose,
   animals: readonly AnimalSnapshot[],
-  rng: Rng,
+  viewpoint: Viewpoint,
 ): SensorReading {
   const inFrame: string[] = [];
   const found: { source: string | null; detection: Detection }[] = [];
 
-  const detect = (species: Species, ground: Vec2, image: ImagePoint, confidence: number) => {
+  const detect = (
+    rng: Rng,
+    species: Species,
+    ground: Vec2,
+    image: ImagePoint,
+    confidence: number,
+  ) => {
     const error = slantDistance(pose, ground) * GROUND_ERROR;
     return {
       species,
@@ -234,19 +277,27 @@ export function senseAnimals(
     const slant = slantDistance(pose, position);
     if (image === undefined || slant > spec.maxRange) continue;
     inFrame.push(id);
+    // One stream per animal: who else is in the frame does not change its luck.
+    const rng = viewpoint.rng.derive(id);
     if (rng.chance(detectionProbability(spec, species, slant, terrainAt(map, position)))) {
-      const detection = detect(species, position, image, rng.range(0.6, 0.99));
+      const detection = detect(rng, species, position, image, rng.range(0.6, 0.99));
       found.push({ source: id, detection });
     }
   }
 
-  // A log, a rock or a shadow that looks like an animal.
+  // A log, a rock or a shadow that looks like an animal. It lies on the ground, somewhere in
+  // the first photo from this viewpoint, and is still there in the next ones.
+  const rng = viewpoint.rng.derive("false-positive");
   if (rng.chance(FALSE_POSITIVE_PROBABILITY)) {
-    const image = { u: rng.next(), v: rng.next() };
+    const ground = imageToGround(spec, viewpoint.pose, { u: rng.next(), v: rng.next() });
     const species = rng.pick(SPECIES);
-    const ground = imageToGround(spec, pose, image);
-    if (ground !== undefined && slantDistance(pose, ground) <= spec.maxRange) {
-      const detection = detect(species, ground, image, rng.range(0.4, 0.8));
+    const image = ground === undefined ? undefined : projectToImage(spec, pose, ground);
+    if (
+      ground !== undefined &&
+      image !== undefined &&
+      slantDistance(pose, ground) <= spec.maxRange
+    ) {
+      const detection = detect(rng, species, ground, image, rng.range(0.4, 0.8));
       found.push({ source: null, detection });
     }
   }

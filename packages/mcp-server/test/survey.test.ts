@@ -54,13 +54,15 @@ describe("survey tools", () => {
     await call("takeoff", { altitude_m: 60 });
     const caiman = sim.animals().find((a) => a.species === "caiman" && a.sector === "B");
     await call("goto_position", { ...caiman?.position });
-    // With this seed the detector misses in the first photo: each photo is a new draw.
     await call("take_photo");
-    await call("take_photo");
-    const first = await call("count_in_photo", { photo_id: "photo-2", species: "caiman" });
+    const first = await call("count_in_photo", { photo_id: "photo-1", species: "caiman" });
     expect(first.count).toBeGreaterThan(0);
     expect(first.detections).toHaveLength(first.count ?? -1);
-    expect(await call("count_in_photo", { photo_id: "photo-2", species: "caiman" })).toEqual(first);
+    expect(await call("count_in_photo", { photo_id: "photo-1", species: "caiman" })).toEqual(first);
+    // Neither does another photo from the same place bring anything new.
+    await call("take_photo");
+    const again = await call("count_in_photo", { photo_id: "photo-2", species: "caiman" });
+    expect(again.detections).toEqual(first.detections);
     expect(await call("count_in_photo", { photo_id: "photo-9", species: "caiman" })).toMatchObject({
       code: "UNKNOWN_PHOTO",
     });

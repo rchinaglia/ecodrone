@@ -4,6 +4,7 @@ import {
   DEFAULT_CAMERA_SPEC as SPEC,
   DEFAULT_SCENARIO,
   detectionProbability,
+  findViewpoint,
   footprint,
   imageToGround,
   PANTANAL_MAP,
@@ -12,6 +13,7 @@ import {
   senseAnimals,
   sizeInPixels,
   verticalFovDeg,
+  viewpointDistance,
   type AnimalSnapshot,
   type CameraPose,
 } from "../src/index.js";
@@ -106,7 +108,7 @@ describe("sensor", () => {
   const above = pose({ position: { x: 1100, y: 900 }, altitude: 40 });
   const shoot = (count: number, animals = [capybara]) =>
     Array.from({ length: count }, (_, i) =>
-      senseAnimals(SPEC, PANTANAL_MAP, above, animals, new Rng(i)),
+      senseAnimals(SPEC, PANTANAL_MAP, above, animals, { pose: above, rng: new Rng(i) }),
     );
 
   it("detects at about the modeled rate over many photos", () => {
@@ -135,6 +137,68 @@ describe("sensor", () => {
   it("ignores animals outside the frame", () => {
     const away = { ...capybara, position: { x: 1300, y: 900 } };
     expect(shoot(50, [away]).every((r) => r.truth.inFrame.length === 0)).toBe(true);
+  });
+});
+
+describe("photos from the same viewpoint", () => {
+  const hover = (seed: number) => {
+    const sim = createSim(DEFAULT_SCENARIO, seed);
+    const flyTo = (x: number, y: number) => {
+      sim.drone.goTo({ x, y });
+      sim.runUntilIdle(300);
+    };
+    /** Photograph `times` times, and return the ids of the animals detected so far. */
+    const found = new Set<string>();
+    const shoot = (times = 1) => {
+      for (let i = 0; i < times; i++) sim.takePhoto();
+      for (const entry of sim.trace().entries) {
+        if (entry.type !== "photo") continue;
+        for (const id of entry.truth.sources) if (id !== null) found.add(id);
+      }
+      return found.size;
+    };
+    sim.drone.takeOff(100);
+    sim.runUntilIdle(60);
+    flyTo(1500, 700);
+    return { sim, flyTo, shoot };
+  };
+  const seeds = [1, 2, 3, 4, 5];
+
+  it("repeat the same detections, right or wrong", () => {
+    for (const seed of seeds) {
+      const { sim, shoot } = hover(seed);
+      shoot(20);
+      const [first, ...rest] = sim.photos();
+      for (const { detections } of rest) expect(detections).toEqual(first?.detections);
+    }
+  });
+
+  it("find nothing new by insisting, unlike photos from another place", () => {
+    let insisting = 0;
+    let moving = 0;
+    for (const seed of seeds) {
+      const { flyTo, shoot } = hover(seed);
+      const once = shoot();
+      expect(shoot(20)).toBe(once);
+      insisting += once;
+      flyTo(1540, 700);
+      moving += shoot();
+    }
+    expect(moving).toBeGreaterThan(insisting);
+  });
+
+  it("do not stretch one viewpoint forever with many short moves", () => {
+    const at = (x: number) => ({ pose: pose({ position: { x, y: 700 } }), rng: new Rng(x) });
+    const [first, second] = [at(1500), at(1540)];
+    expect(findViewpoint([first], at(1520).pose)).toBe(first);
+    expect(findViewpoint([first], second.pose)).toBeUndefined();
+    expect(findViewpoint([first, second], at(1524).pose)).toBe(second); // the nearest one
+  });
+
+  it("depend on where the camera is, not on where it points", () => {
+    const here = pose();
+    expect(viewpointDistance(here, pose({ heading: 180, pitch: -20 }))).toBe(0);
+    expect(viewpointDistance(here, pose({ altitude: 90 }))).toBe(40);
   });
 });
 

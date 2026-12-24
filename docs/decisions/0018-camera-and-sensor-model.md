@@ -1,6 +1,6 @@
 # 0018. One camera definition and an imperfect sensor
 
-- Status: Accepted
+- Status: Accepted, amended by 0030
 - Date: 2026-12-23
 - Step: 11
 

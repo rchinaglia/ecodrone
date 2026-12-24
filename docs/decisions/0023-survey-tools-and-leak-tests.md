@@ -1,6 +1,6 @@
 # 0023. Survey tools: enough to plan coverage, and tested against leaks
 
-- Status: Accepted
+- Status: Accepted, amended by 0030
 - Date: 2026-12-23
 - Step: 15
 

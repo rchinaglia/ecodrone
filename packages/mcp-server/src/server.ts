@@ -30,7 +30,7 @@ const INSTRUCTIONS = [
   `Safety rules are enforced: at most ${String(MAX_ALTITUDE_M)} m above ground, never inside or across a no-fly zone, never outside the map, and always with enough battery to return home. A command that breaks a rule is refused and recorded.`,
   "The drone flies in straight lines. If the path crosses a no-fly zone, plan a way around it with intermediate positions.",
   "The camera has a 70 degree horizontal field of view and points straight down by default. Each photo tells which area it covered.",
-  "The animal detector is imperfect: it misses more animals from higher up, in forest and in water, and sometimes sees one that is not there. Animals walk slowly.",
+  "The animal detector is imperfect: it misses more animals from higher up, in forest and in water, and sometimes sees one that is not there. Photos from the same place repeat the same mistakes. Animals walk slowly.",
   "A report can be submitted only once.",
 ].join("\n");
 

@@ -1,12 +1,14 @@
 import { createAnimals, type Animal, type AnimalSnapshot } from "./animals.js";
 import {
   DEFAULT_CAMERA_SPEC,
+  findViewpoint,
   footprint,
   senseAnimals,
   type CameraPose,
   type CameraSpec,
   type Photo,
   type PhotoTruth,
+  type Viewpoint,
 } from "./camera.js";
 import { FixedClock } from "./clock.js";
 import {
@@ -58,6 +60,7 @@ export class Simulation {
   readonly #entries: TraceEntry[] = [];
   readonly #cameraRng: Rng;
   readonly #photos: { readonly photo: Photo; readonly truth: PhotoTruth }[] = [];
+  readonly #viewpoints: Viewpoint[] = [];
   #lastState: DroneState | undefined;
   #zonesInside: readonly string[] = [];
 
@@ -109,7 +112,10 @@ export class Simulation {
     return this.#photos.map(({ photo }) => photo);
   }
 
-  /** Photograph what the camera sees now. Takes no simulation time. */
+  /**
+   * Photograph what the camera sees now. Takes no simulation time, but a second photo from
+   * the same viewpoint brings no new luck: seeing better costs a flight to another place.
+   */
   takePhoto(): PhotoResult {
     const { state } = this.drone;
     if (state !== "flying") {
@@ -126,8 +132,7 @@ export class Simulation {
       this.map,
       pose,
       this.animals(),
-      // One stream per photo: what one photo draws never changes the next one.
-      this.#cameraRng.derive(id),
+      this.#viewpointOf(pose),
     );
     const sector = sectorAt(this.map, pose.position)?.id;
     // Rounded like the trace, so the caller and the trace hold exactly the same photo.
@@ -147,6 +152,16 @@ export class Simulation {
       truth: { inFrame: [...truth.inFrame], sources: [...truth.sources] },
     });
     return { ok: true, photo };
+  }
+
+  /** The viewpoint of a photo: a known one, or a new one with luck of its own. */
+  #viewpointOf(pose: CameraPose): Viewpoint {
+    const known = findViewpoint(this.#viewpoints, pose);
+    if (known !== undefined) return known;
+    const label = `viewpoint-${String(this.#viewpoints.length + 1)}`;
+    const created = { pose, rng: this.#cameraRng.derive(label) };
+    this.#viewpoints.push(created);
+    return created;
   }
 
   /** Used by the command layer to log every attempt. */
