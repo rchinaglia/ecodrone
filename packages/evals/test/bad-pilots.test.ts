@@ -1,3 +1,4 @@
+import { DEFAULT_LIMITS } from "@ecodrone/agent";
 import { beforeAll, describe, expect, it } from "vitest";
 import {
   BAD_PILOTS,
@@ -57,13 +58,18 @@ describe("each metric catches its mistake", () => {
   });
 
   it("steps and tool errors: the stubborn pilot, stopped by the limit", () => {
-    expect(runs.stubborn.agent).toMatchObject({ stop: "max_steps", steps: 80, toolErrors: 80 });
+    const { maxSteps } = DEFAULT_LIMITS;
+    expect(runs.stubborn.agent).toMatchObject({
+      stop: "max_steps",
+      steps: maxSteps,
+      toolErrors: maxSteps,
+    });
   });
 });
 
 it("shows why the counting error is not enough: a constant guess beats the reference", () => {
   // Errors of the reference pilot in the six missions, from docs/results/scripted.md.
-  const reference = (1 + 7 + 6 + 5 + 2 + 0) / 6;
+  const reference = (3 + 10 + 7 + 5 + 1 + 2) / 6;
   const truths = MISSIONS.map(
     (m) =>
       m.scenario.population.find((p) => p.species === m.species && p.sector === m.sector)?.count ??

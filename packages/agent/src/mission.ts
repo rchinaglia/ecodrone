@@ -26,8 +26,8 @@ export interface MissionLimits {
 }
 
 export const DEFAULT_LIMITS: MissionLimits = {
-  maxSteps: 80,
-  maxTotalTokens: 1_500_000,
+  maxSteps: 150,
+  maxTotalTokens: 3_000_000,
   maxCostUsd: 0.1,
   maxReplyTokens: 4000,
 };
@@ -99,8 +99,10 @@ const ROLE = [
   "Before you finish, submit your answer with the report tool and land. Then reply with a short summary, in the language of the mission.",
 ].join("\n");
 
-export function systemPrompt(toolbox: Toolbox): string {
-  return toolbox.instructions === "" ? ROLE : `${ROLE}\n\n${toolbox.instructions}`;
+/** The limit is a fact about the mission, like the battery: hiding it would test luck. */
+export function systemPrompt(toolbox: Toolbox, maxSteps: number): string {
+  const limits = `You have at most ${String(maxSteps)} replies. One reply can ask for many tools: they run in order, and you see all the answers together.`;
+  return [ROLE, limits, toolbox.instructions].filter((part) => part !== "").join("\n\n");
 }
 
 export async function runMission(options: MissionOptions): Promise<MissionOutcome> {
@@ -108,7 +110,7 @@ export async function runMission(options: MissionOptions): Promise<MissionOutcom
   const limits: MissionLimits = { ...DEFAULT_LIMITS, ...options.limits };
   const log = options.log ?? (() => undefined);
   const now = options.now ?? (() => performance.now());
-  const system = systemPrompt(toolbox);
+  const system = systemPrompt(toolbox, limits.maxSteps);
   const messages: ChatMessage[] = [
     { role: "system", text: system },
     { role: "user", text: mission },

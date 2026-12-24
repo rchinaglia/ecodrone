@@ -1,6 +1,6 @@
 # 0025. The agent is a plain loop with hard limits
 
-- Status: Accepted
+- Status: Accepted, amended by 0031
 - Date: 2026-12-23
 - Step: 17
 

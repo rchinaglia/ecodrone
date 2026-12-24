@@ -3,6 +3,7 @@ import { surveyTruth, trueCount } from "@ecodrone/core/truth";
 import { describe, expect, it } from "vitest";
 import {
   calls,
+  DEFAULT_LIMITS,
   FakeModel,
   ModelError,
   runMission,
@@ -13,7 +14,7 @@ import {
   type ScriptedTurn,
   type Toolbox,
 } from "../src/index.js";
-import { surveyorScript, world } from "./helpers.js";
+import { oneToolPerReply, surveyorScript, world } from "./helpers.js";
 
 const MISSION = "Conte os jacarés do setor B.";
 
@@ -38,6 +39,15 @@ describe("a whole mission", () => {
     // The mission can be flown again from its trace, like one flown by a person.
     const saved = traceToJsonl(trace);
     expect(traceToJsonl(recreate(parseTrace(saved)).trace())).toBe(saved);
+  });
+
+  it("fits in the default limits even with one tool per reply", async () => {
+    const { commands, toolbox } = await world();
+    const model = new FakeModel(oneToolPerReply(surveyorScript()));
+    const outcome = await runMission({ mission: MISSION, model, toolbox });
+    expect(outcome.stop).toBe("finished");
+    expect(outcome.steps).toBeGreaterThan(80); // the first limit cut this flight in the air
+    expect(commands.report).toBeDefined();
   });
 
   it("gives the same log and the same trace every time", async () => {
@@ -82,6 +92,7 @@ describe("the loop", () => {
     const [system, user, assistant, tool] = model.requests[1]?.messages ?? [];
     expect(system).toMatchObject({ role: "system" });
     expect(JSON.stringify(system)).toContain("World facts.");
+    expect(JSON.stringify(system)).toContain(`at most ${String(DEFAULT_LIMITS.maxSteps)} replies`);
     expect(user).toEqual({ role: "user", text: MISSION });
     expect(assistant).toMatchObject({ role: "assistant", toolCalls: [{ id: "call-1" }] });
     expect(tool).toEqual({ role: "tool", toolCallId: "call-1", text: "ok" });

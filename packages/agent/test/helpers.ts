@@ -33,6 +33,17 @@ function surveyPoints(): Point[] {
   });
 }
 
+/** The same flight for a model that asks for one tool in each reply. */
+export function oneToolPerReply(script: readonly ScriptedTurn[]): ScriptedTurn[] {
+  return script.flatMap((turn): ScriptedTurn[] => {
+    if (typeof turn === "function" || turn.message.toolCalls.length < 2) return [turn];
+    return turn.message.toolCalls.map((call) => ({
+      ...turn,
+      message: { ...turn.message, toolCalls: [call] },
+    }));
+  });
+}
+
 /** Detections closer than this, in different photos, are taken as the same animal, m. */
 const SAME_ANIMAL_M = 25;
 
