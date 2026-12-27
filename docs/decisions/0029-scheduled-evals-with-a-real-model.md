@@ -1,6 +1,6 @@
 # 0029. Real models run once a month, never on pull requests
 
-- Status: Accepted
+- Status: Accepted, amended by 0035
 - Date: 2026-12-23
 - Step: 22
 

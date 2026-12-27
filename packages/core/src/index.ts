@@ -15,7 +15,9 @@ export {
   DEFAULT_SCENARIO,
   parseScenario,
   scenarioMap,
+  SCENARIOS,
   scenarioSchema,
+  UNEVEN_SCENARIO,
   type Scenario,
 } from "./scenario.js";
 export * from "./trace.js";

@@ -1,6 +1,6 @@
 # 0027. Every pilot is scored by the same function, from the trace
 
-- Status: Accepted, amended by 0034
+- Status: Accepted, amended by 0034 and 0035
 - Date: 2026-12-23
 - Step: 20
 

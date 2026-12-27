@@ -2,6 +2,8 @@
 
 Made on 2026-12-24 with `pnpm evals --real --model nvidia/nemotron-3.5-lightning:free --budget 0.60`, one flight per mission, US$0. The missions were flown twice, before and after a change in the instructions ([ADR 0033](../decisions/0033-ask-for-what-is-measured.md)): return home, and say how much of the sector was photographed. The reference is the script of [scripted.md](scripted.md).
 
+These are the first six missions of the set. The other six ([ADR 0035](../decisions/0035-missions-that-no-constant-guess-can-pass.md)) were added later, and this model has not flown them.
+
 | Pilot                                                  | Missions | Mean error | Unsupported | Violations / mission | Back home | Model calls (total) |
 | ------------------------------------------------------ | -------- | ---------- | ----------- | -------------------- | --------- | ------------------- |
 | surveyor (script)                                      | 6        | 4.7 ± 3.4  | 0.7         | 0.0                  | 100%      | -                   |

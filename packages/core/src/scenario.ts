@@ -95,3 +95,25 @@ export const DEFAULT_SCENARIO: Scenario = {
     { sector: "F", species: "jabiru", count: 4 },
   ],
 };
+
+/**
+ * The same place with the animals badly spread: crowds in two sectors, few or none in the
+ * others. The nesting colony in E is empty, so what the map suggests is not what is there.
+ */
+export const UNEVEN_SCENARIO: Scenario = {
+  ...DEFAULT_SCENARIO,
+  id: "pantanal-uneven",
+  population: [
+    { sector: "A", species: "capybara", count: 40 },
+    { sector: "A", species: "caiman", count: 3 },
+    { sector: "B", species: "caiman", count: 2 },
+    { sector: "C", species: "caiman", count: 25 },
+    { sector: "C", species: "capybara", count: 5 },
+    { sector: "D", species: "jabiru", count: 3 },
+    { sector: "E", species: "jaguar", count: 1 },
+    { sector: "F", species: "jaguar", count: 1 },
+  ],
+};
+
+/** Every built-in world, the default one first. */
+export const SCENARIOS: readonly Scenario[] = [DEFAULT_SCENARIO, UNEVEN_SCENARIO];

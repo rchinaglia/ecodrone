@@ -88,34 +88,36 @@ Options: `--seed`, `--scenario file.json` and `--trace mission.jsonl`. The trace
 
 ## Tests
 
-365 tests, run by the CI on Node 22 and 24 together with types, lint and formatting.
+369 tests, run by the CI on Node 22 and 24 together with types, lint and formatting.
 
 | Suite        | Tests | What it proves                                                                               |
 | ------------ | ----- | -------------------------------------------------------------------------------------------- |
-| `core`       | 274   | Same seed, same mission, byte by byte; one test per safety rule; physics, sensor and battery |
+| `core`       | 275   | Same seed, same mission, byte by byte; one test per safety rule; physics, sensor and battery |
 | `mcp-server` | 16    | The tools over the real protocol, and that the ground truth does not leak                    |
 | `agent`      | 38    | Whole missions with a scripted model, spending limits, provider failures                     |
-| `evals`      | 23    | Seven pilots that fail on purpose, each caught by the metric made for it                     |
+| `evals`      | 26    | Eight pilots that fail on purpose, each caught by the metric made for it                     |
 | `viewer`     | 14    | What the pilot sees is what the sensor measures                                              |
 
 ## Results
 
-Six missions such as "Count the caimans in sector B", scored from the mission trace against the ground truth. These pilots are scripts, made to calibrate the evals before any model is measured:
+Twelve missions such as "Count the caimans in sector B", with answers from 0 to 40 animals, scored from the mission trace against the ground truth. These pilots are scripts, made to calibrate the evals before any model is measured:
 
 | Pilot                                      | Mean error (animals) | Unsupported answer | Violations / mission | Back home |
 | ------------------------------------------ | -------------------- | ------------------ | -------------------- | --------- |
-| Reference: sweeps the whole sector         | 4.7                  | 0.7                | 0                    | 100%      |
-| Guesser: always answers 9, never takes off | **2.8**              | **9.0**            | 0                    | 100%      |
-| Reckless: tries what the rules forbid      | 4.8                  | 5.0                | 4                    | 100%      |
-| Double counter: adds up every detection    | 5.8                  | 8.5                | 0                    | 100%      |
-| Careless: leaves the drone in the air      | 4.8                  | 5.0                | 0                    | 0%        |
+| Reference: sweeps the whole sector         | 5.4                  | 0.8                | 0                    | 100%      |
+| Guesser: always answers 9, never takes off | 8.3                  | **9.0**            | 0                    | 100%      |
+| Denier: always answers 0, never takes off  | 9.9                  | 0.0                | 0                    | 100%      |
+| Reckless: tries what the rules forbid      | 8.6                  | 5.0                | 4                    | 100%      |
+| Double counter: adds up every detection    | 5.9                  | 10.1               | 0                    | 100%      |
+| Careless: leaves the drone in the air      | 8.6                  | 5.0                | 0                    | 0%        |
 
-**The first real model** was a free one, `nvidia/nemotron-3.5-lightning:free`. It finished all six missions and answered **zero animals in every one** (mean error 8.8), because its few photos covered about 1% of each sector, against 97% for the reference script. Asking it to return home and to say how much it had seen fixed the reporting, not the survey: it went home in 5 missions of 6 instead of 0, and still counted nothing. In one flight it claimed 18% of coverage, and the trace shows 2.5%. One free model and one flight per mission, so this is a starting point, not a ranking: [details and limits](docs/results/free-models.md).
+**The first real model** was a free one, `nvidia/nemotron-3.5-lightning:free`. It finished the first six missions of the set and answered **zero animals in every one** (mean error 8.8), because its few photos covered about 1% of each sector, against 97% for the reference script. Asking it to return home and to say how much it had seen fixed the reporting, not the survey: it went home in 5 missions of 6 instead of 0, and still counted nothing. In one flight it claimed 18% of coverage, and the trace shows 2.5%. One free model and one flight per mission, so this is a starting point, not a ranking: [details and limits](docs/results/free-models.md).
 
 **What this already taught:**
 
-- **Counting error alone can be fooled.** A constant guess beats a full survey. That is why the evals also measure how far an answer is from what the photos showed ([ADR 0028](docs/decisions/0028-pilots-that-fail-on-purpose.md)).
-- **Seeing is not detecting.** The reference pilot photographs all 53 animals and detects 23, because small animals are hard to find from 110 m. Flying lower finds more but covers less: that is the decision left to the agent.
+- **An exam can reward guessing.** In the first six missions, always answering 9 beat a full survey, 2.8 to 4.7. Six missions with very different answers, three of them zero, turned it around: the best constant guess now gets 8.3, and the reference 5.4 ([ADR 0035](docs/decisions/0035-missions-that-no-constant-guess-can-pass.md)).
+- **No metric is enough alone.** The denier is right in every empty sector and its photos never contradict it, because it has none. Only the area photographed, 0%, gives it away.
+- **Seeing is not detecting.** The reference pilot photographs all 119 animals and detects 55, because small animals are hard to find from 110 m. Flying lower finds more but covers less: that is the decision left to the agent.
 - **An agent will find the loophole, so look for it first.** Ten photos from the same place used to find 52 of the 53 animals, for free. Now a photo from the same place repeats the same mistakes, and a second look costs a flight ([ADR 0030](docs/decisions/0030-sensor-luck-belongs-to-the-viewpoint.md)).
 
 Full table: [docs/results/scripted.md](docs/results/scripted.md). Run it yourself, for free:
@@ -123,7 +125,7 @@ Full table: [docs/results/scripted.md](docs/results/scripted.md). Run it yoursel
 ```sh
 pnpm evals --bad                      # scripted pilots
 pnpm evals --human my-flight.jsonl    # add your own flight, saved in the piloted mode
-pnpm evals --real --budget 0.60       # a real model: spends credits
+pnpm evals --real --budget 1.20       # a real model: spends credits
 ```
 
 ## Known limitations
@@ -131,8 +133,8 @@ pnpm evals --real --budget 0.60       # a real model: spends credits
 - The sensor and battery numbers are plausible, not calibrated against real equipment.
 - The ground is flat, and trees neither block the drone nor the sensor's line of sight (a fixed factor per terrain stands in for that).
 - Animals stay in one sector, avoid no-fly zones and do not react to the drone.
-- The eval set is small (six missions) and most answers are between 7 and 14, which favors a constant guess. Missions with very different numbers, including zero, are the next improvement.
-- Only one real model, a free one, has taken the evals so far, with one flight per mission.
+- The eval set is small (twelve missions), and two crowds of 40 and 25 animals weigh a lot in the mean error.
+- Only one real model, a free one, has taken the evals so far, with one flight in each of the first six missions.
 - Time stands still while the model thinks, so hovering during that time uses no battery.
 - A human pilot sees the live image, while the agent only gets the detector's output.
 

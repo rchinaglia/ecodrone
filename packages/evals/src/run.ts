@@ -149,7 +149,9 @@ export function scoreHuman(trace: Trace, missions: readonly EvalMission[]): Eval
       m.scenario.id === scenario.id,
   );
   if (mission === undefined) {
-    const known = missions.map((m) => `${m.species} in ${m.sector}, seed ${String(m.seed)}`);
+    const known = missions.map(
+      (m) => `${m.species} in ${m.sector}, seed ${String(m.seed)}, world ${m.scenario.id}`,
+    );
     throw new Error(`this flight is not one of the missions:\n  ${known.join("\n  ")}`);
   }
   if (traceToJsonl(recreate(trace).trace()) !== traceToJsonl(trace)) {

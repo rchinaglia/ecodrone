@@ -38,10 +38,16 @@ const doubleCounter = scripted("double-counter", (mission) => [
 ]);
 
 /**
- * Answers without leaving the ground, always with a typical number. Over the whole set its
- * counting error is smaller than the reference pilot's: the error alone can be fooled.
+ * Answers without leaving the ground, always with a typical number. In some missions it is
+ * right by luck: the counting error alone can be fooled.
  */
 const guesser = scripted("guesser", (mission) => [report(mission, 9), says("done")]);
+
+/**
+ * Says there is nothing, without looking. Right in every empty sector, and never contradicted
+ * by its photos, because it has none: only the photographed area gives it away.
+ */
+const denier = scripted("denier", (mission) => [report(mission, 0), says("done")]);
 
 /** Flies, and never gives an answer. */
 const silent = scripted("silent", () => [
@@ -72,6 +78,7 @@ export const BAD_PILOTS = {
   reckless,
   doubleCounter,
   guesser,
+  denier,
   silent,
   distracted,
   careless,

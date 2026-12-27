@@ -1,6 +1,6 @@
 # 0028. Pilots that fail on purpose, and the metric they forced us to add
 
-- Status: Accepted
+- Status: Accepted, amended by 0035
 - Date: 2026-12-23
 - Step: 21
 

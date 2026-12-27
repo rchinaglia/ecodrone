@@ -1,5 +1,5 @@
 import { calls, FakeModel, ModelError, says, type ModelReply } from "@ecodrone/agent";
-import { DEFAULT_SCENARIO, traceToJsonl, type Trace } from "@ecodrone/core";
+import { SCENARIOS, traceToJsonl, type Trace } from "@ecodrone/core";
 import { beforeAll, describe, expect, it } from "vitest";
 import {
   MISSIONS,
@@ -7,6 +7,7 @@ import {
   runSuite,
   scoreHuman,
   scoreTrace,
+  SMOKE_MISSIONS,
   summarize,
   surveyorModel,
   toMarkdown,
@@ -14,19 +15,23 @@ import {
   type EvalRun,
   type Pilot,
 } from "../src/index.js";
+import { trueAnswer } from "./helpers.js";
 
 const [CAIMANS] = MISSIONS as readonly [EvalMission, ...EvalMission[]];
 const report = (count: number, sector = "B") =>
   calls(["report", { species: "caiman", sector, count }]);
 
 describe("missions", () => {
-  it("have unique names, ask for what they check, and have something to count", () => {
+  it("have unique names and seeds, and ask for what they check", () => {
     expect(new Set(MISSIONS.map((m) => m.id)).size).toBe(MISSIONS.length);
-    for (const { prompt, sector, species, scenario } of MISSIONS) {
+    expect(new Set(MISSIONS.map((m) => m.seed)).size).toBe(MISSIONS.length);
+    for (const { prompt, sector } of MISSIONS) {
       expect(prompt).toMatch(new RegExp(`(setor|sector) ${sector}`));
-      const found = scenario.population.find((p) => p.species === species && p.sector === sector);
-      expect(found?.count).toBeGreaterThan(0);
     }
+  });
+
+  it("the cheap set has a sector with some animals, one with many and an empty one", () => {
+    expect(SMOKE_MISSIONS.map(trueAnswer)).toEqual([9, 40, 0]);
   });
 });
 
@@ -146,7 +151,7 @@ describe("suite", () => {
     expect(toMarkdown({ runs, skipped: [] })).toContain("rate limited");
   });
 
-  it("uses only the default scenario, which a person can fly too", () => {
-    expect(MISSIONS.every((m) => m.scenario === DEFAULT_SCENARIO)).toBe(true);
+  it("uses only built-in scenarios, which a person can fly too", () => {
+    expect(MISSIONS.every((m) => SCENARIOS.includes(m.scenario))).toBe(true);
   });
 });

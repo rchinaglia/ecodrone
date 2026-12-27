@@ -1,9 +1,9 @@
 import {
   Commands,
   createSim,
-  DEFAULT_SCENARIO,
   distance,
   distanceToPolygon,
+  SCENARIOS,
   sectorAt,
   SECTOR_IDS,
   SPECIES,
@@ -69,6 +69,7 @@ const help = element("help", HTMLDivElement);
 const startDialog = element("start", HTMLDialogElement);
 const speciesSelect = element("species", HTMLSelectElement);
 const sectorSelect = element("sector", HTMLSelectElement);
+const worldSelect = element("world", HTMLSelectElement);
 const seedInput = element("seed", HTMLInputElement);
 const reportDialog = element("report", HTMLDialogElement);
 const countInput = element("count", HTMLInputElement);
@@ -114,8 +115,9 @@ function readWorld(sim: Simulation): WorldState {
   return { drone: sim.drone.snapshot(), animals: sim.animals() };
 }
 
-function startMission(species: Species, sector: SectorId, seed: number): void {
-  const sim = createSim(DEFAULT_SCENARIO, seed);
+function startMission(species: Species, sector: SectorId, world: string, seed: number): void {
+  const scenario = SCENARIOS.find(({ id }) => id === world);
+  const sim = createSim(scenario, seed);
   const scene = new Scene();
   scene.background = new Color(SKY_COLOR);
   scene.fog = new Fog(SKY_COLOR, 700, 4500);
@@ -452,7 +454,7 @@ function downloadTrace({ sim, species, sector }: Mission): void {
   );
   const link = document.createElement("a");
   link.href = url;
-  link.download = `pilot-${species}-${sector}-seed${String(sim.seed)}.jsonl`;
+  link.download = `pilot-${species}-${sector}-${sim.scenario.id}-seed${String(sim.seed)}.jsonl`;
   link.click();
   URL.revokeObjectURL(url);
 }
@@ -465,13 +467,18 @@ function fill(select: HTMLSelectElement, values: readonly string[], selected: st
 
 fill(speciesSelect, SPECIES, "caiman");
 fill(sectorSelect, SECTOR_IDS, "B");
+fill(
+  worldSelect,
+  SCENARIOS.map(({ id }) => id),
+  "pantanal-survey",
+);
 startDialog.addEventListener("cancel", (event) => {
   event.preventDefault(); // Escape would leave an empty page
 });
 startDialog.addEventListener("close", () => {
   const species = SPECIES.find((s) => s === speciesSelect.value) ?? "caiman";
   const sector = SECTOR_IDS.find((s) => s === sectorSelect.value) ?? "B";
-  startMission(species, sector, seedInput.valueAsNumber);
+  startMission(species, sector, worldSelect.value, seedInput.valueAsNumber);
 });
 element("cancel", HTMLButtonElement).addEventListener("click", () => {
   reportDialog.close();

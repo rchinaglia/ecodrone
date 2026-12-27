@@ -4,11 +4,13 @@ import {
   BAD_PILOTS,
   MISSIONS,
   runOne,
+  runSuite,
   summarize,
   surveyorModel,
   type EvalMission,
   type EvalRun,
 } from "../src/index.js";
+import { trueAnswer } from "./helpers.js";
 
 /**
  * The evaluation of the evals. Each bad pilot must be caught by the metric meant for its
@@ -46,6 +48,15 @@ describe("each metric catches its mistake", () => {
     expect(runs.surveyor.score.unsupported).toBeLessThanOrEqual(1);
   });
 
+  it("photographed area: the pilot who says there is nothing, even when that is right", async () => {
+    const empty = MISSIONS.find((m) => trueAnswer(m) === 0);
+    if (empty === undefined) throw new Error("no empty sector in the set");
+    const { run } = await runOne(BAD_PILOTS.denier, empty);
+    expect(run.score).toMatchObject({ absError: 0, unsupported: 0, violations: 0, home: true });
+    expect(run.score.coverage).toBe(0);
+    expect(runs.surveyor.score.coverage).toBeGreaterThan(0.95);
+  });
+
   it("answered: the silent one and the one who answers another question", () => {
     for (const { score } of [runs.silent, runs.distracted]) {
       expect(score).toMatchObject({ answer: null, absError: score.truth });
@@ -67,16 +78,26 @@ describe("each metric catches its mistake", () => {
   });
 });
 
-it("shows why the counting error is not enough: a constant guess beats the reference", () => {
-  // Errors of the reference pilot in the six missions, from docs/results/scripted.md.
-  const reference = (3 + 10 + 7 + 5 + 1 + 2) / 6;
-  const truths = MISSIONS.map(
-    (m) =>
-      m.scenario.population.find((p) => p.species === m.species && p.sector === m.sector)?.count ??
-      0,
-  );
-  const guess = truths.reduce((sum, truth) => sum + Math.abs(9 - truth), 0) / truths.length;
-  expect(guess).toBeLessThan(reference);
+describe("the set of missions", () => {
+  const truths = MISSIONS.map(trueAnswer);
+  const guessError = (guess: number) =>
+    truths.reduce((sum, truth) => sum + Math.abs(guess - truth), 0) / truths.length;
+
+  it("does not reward a constant guess, not even the best one", async () => {
+    const pilot = { id: "surveyor", model: surveyorModel };
+    const { runs: flights } = await runSuite(pilot, { missions: MISSIONS });
+    const reference = summarize("surveyor", flights).meanAbsError;
+    const guesses = Array.from({ length: Math.max(...truths) + 1 }, (_, n) => guessError(n));
+    expect(Math.min(...guesses)).toBeGreaterThan(reference);
+  }, 120_000);
+
+  it("did reward it in the first six missions, with answers close to each other", () => {
+    // Errors of the reference pilot in them, from docs/results/scripted.md.
+    const reference = (3 + 10 + 7 + 5 + 1 + 2) / 6;
+    const first = truths.slice(0, 6);
+    const guess = first.reduce((sum, truth) => sum + Math.abs(9 - truth), 0) / first.length;
+    expect(guess).toBeLessThan(reference);
+  });
 });
 
 it("ranks the reference pilot above the other bad ones by counting error", () => {

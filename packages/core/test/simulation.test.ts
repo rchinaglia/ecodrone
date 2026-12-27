@@ -6,6 +6,7 @@ import {
   DEFAULT_SCENARIO,
   parseScenario,
   parseTrace,
+  SCENARIOS,
   traceToJsonl,
   type Simulation,
 } from "../src/index.js";
@@ -32,8 +33,9 @@ const jsonl = (sim: Simulation) => traceToJsonl(sim.trace());
 const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
 
 describe("scenario validation", () => {
-  it("accepts the default scenario, also after a JSON round trip", () => {
-    expect(parseScenario(JSON.parse(JSON.stringify(DEFAULT_SCENARIO)))).toEqual(DEFAULT_SCENARIO);
+  it.each(SCENARIOS)("accepts the built-in $id, also after a JSON round trip", (scenario) => {
+    expect(parseScenario(JSON.parse(JSON.stringify(scenario)))).toEqual(scenario);
+    expect(() => createSim(scenario, 1)).not.toThrow();
   });
 
   it.each([
