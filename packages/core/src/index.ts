@@ -10,3 +10,18 @@ export * from "./drone.js";
 export * from "./wind.js";
 export * from "./energy.js";
 export { maxTrackSpeed } from "./flight.js";
+export * from "./animals.js";
+export {
+  DEFAULT_SCENARIO,
+  parseScenario,
+  scenarioMap,
+  scenarioSchema,
+  type Scenario,
+} from "./scenario.js";
+export * from "./trace.js";
+export { createSim, Simulation, type PhotoResult, type SimEvent } from "./simulation.js";
+export * from "./camera.js";
+export * from "./route.js";
+export * from "./commands.js";
+export { MANUAL, NEUTRAL_STICKS, type Sticks } from "./manual.js";
+export { recreate } from "./recreate.js";

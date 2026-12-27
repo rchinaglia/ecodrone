@@ -1,0 +1,17 @@
+{
+  "name": "@ecodrone/evals",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Scores missions against the simulator's ground truth.",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@ecodrone/agent": "workspace:*",
+    "@ecodrone/core": "workspace:*",
+    "@ecodrone/mcp-server": "workspace:*",
+    "@modelcontextprotocol/client": "2.6.0"
+  }
+}

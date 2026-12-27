@@ -9,21 +9,28 @@
     "node": ">=22.12.0"
   },
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json && tsc -p packages/viewer/tsconfig.json",
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "tsc -p tsconfig.json && eslint . && prettier --check . && vitest run"
+    "check": "tsc -p tsconfig.json && tsc -p packages/viewer/tsconfig.json && eslint . && prettier --check . && vitest run",
+    "mission": "tsx packages/agent/src/main.ts",
+    "evals": "tsx packages/evals/src/main.ts",
+    "viewer": "vite packages/viewer",
+    "pilot": "vite packages/viewer --open /pilot.html",
+    "viewer:build": "vite build packages/viewer"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^24.19.5",
     "eslint": "^10.17.0",
     "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.76.0",
+    "vite": "^8.4.5",
     "vitest": "^5.1.2"
   }
 }

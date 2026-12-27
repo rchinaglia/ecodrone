@@ -34,6 +34,10 @@ import { maxTrackSpeed, norm, pushedByWind, scale, sub2, ZERO } from "./flight.j
  * wind at full airspeed and is pushed downwind. Wind does not act while landed, and it
  * does not change vertical motion.
  *
+ * Attitude: the nose turns toward the target of a goTo while the drone moves (a multicopter
+ * can fly in any direction, so turning never delays it). The camera hangs from a gimbal that
+ * keeps it level and tilts from the horizon to straight down.
+ *
  * Battery (see energy.ts): every airborne step draws power from the airspeed and the climb
  * rate. Home is where the drone starts. Three safety behaviors protect the return:
  * - Commands that would not leave enough energy to come back are rejected (BATTERY_LOW).
@@ -60,12 +64,18 @@ export interface DroneSpec {
   readonly horizontalSpeed: number;
   /** Climb and descent speed, m/s. */
   readonly verticalSpeed: number;
+  /** Turning speed, degrees per second. */
+  readonly yawRate: number;
+  /** How fast the gimbal tilts the camera, degrees per second. */
+  readonly gimbalRate: number;
   readonly battery: BatterySpec;
 }
 
 export const DEFAULT_DRONE_SPEC: DroneSpec = {
   horizontalSpeed: 12,
   verticalSpeed: 3,
+  yawRate: 90,
+  gimbalRate: 60,
   battery: DEFAULT_BATTERY_SPEC,
 };
 
@@ -88,16 +98,31 @@ export interface DroneSnapshot {
   readonly groundVelocity: Vec2;
   readonly target: Vec2;
   readonly targetAltitude: number;
+  /** Where the nose points, degrees clockwise from north, in [0, 360). */
+  readonly heading: number;
+  /** Camera tilt: 0 looks at the horizon, -90 straight down. */
+  readonly gimbalPitch: number;
   readonly home: Vec2;
   readonly energyWh: number;
   /** Energy left as a fraction of capacity, 0..1. */
   readonly batteryFraction: number;
+  /** True while a person flies with the sticks. */
+  readonly manual: boolean;
   readonly emergency: Emergency;
   /** True once the battery has been depleted in flight. Sticky. */
   readonly missionLost: boolean;
 }
 
-export type CommandErrorCode = "INVALID_STATE" | "INVALID_ARGUMENT" | "BATTERY_LOW";
+/** Reasons to reject a command. The last three come from the command layer (commands.ts). */
+export const COMMAND_ERROR_CODES = [
+  "INVALID_STATE",
+  "INVALID_ARGUMENT",
+  "BATTERY_LOW",
+  "NO_FLY_ZONE",
+  "ALTITUDE_LIMIT",
+  "OUT_OF_BOUNDS",
+] as const;
+export type CommandErrorCode = (typeof COMMAND_ERROR_CODES)[number];
 
 export type CommandResult =
   | { readonly ok: true }
@@ -150,6 +175,35 @@ function approach(from: number, to: number, maxStep: number): number {
   return from + Math.sign(d) * maxStep;
 }
 
+/** Rates for one step of manual flight, already limited by the command layer. */
+export interface ManualInput {
+  /** Velocity over the ground, m/s. The wind may make it slower, never faster. */
+  readonly velocity: Vec2;
+  /** m/s, limited by the drone's vertical speed. */
+  readonly climbRate: number;
+  /** Degrees per second. */
+  readonly yawRate: number;
+  readonly gimbalRate: number;
+}
+
+/** Bring any angle in degrees into [0, 360). */
+export function normalizeHeading(degrees: number): number {
+  const wrapped = ((degrees % 360) + 360) % 360;
+  return wrapped === 360 ? 0 : wrapped; // a tiny negative angle can round up to 360
+}
+
+/** Heading of the straight line from a to b. */
+export function headingTo(a: Vec2, b: Vec2): number {
+  return normalizeHeading((Math.atan2(b.x - a.x, b.y - a.y) * 180) / Math.PI);
+}
+
+/** Turn toward a heading along the shorter way around. */
+function turnToward(from: number, to: number, maxStep: number): number {
+  const delta = normalizeHeading(to - from + 180) - 180;
+  if (Math.abs(delta) <= maxStep + ARRIVAL_EPSILON_M) return to;
+  return normalizeHeading(from + Math.sign(delta) * maxStep);
+}
+
 export class Drone {
   readonly spec: DroneSpec;
   readonly home: Vec2;
@@ -159,6 +213,13 @@ export class Drone {
   #altitude = 0;
   #target: Vec2;
   #targetAltitude = 0;
+  #heading = 0;
+  #targetHeading = 0;
+  #gimbalPitch = -90;
+  #targetGimbalPitch = -90;
+  /** Manual input for the next step only: without a new one, the drone holds position. */
+  #manual: ManualInput | undefined;
+  #flewManually = false;
   #airVelocity: Vec2 = ZERO;
   #groundVelocity: Vec2 = ZERO;
   #energyWh: number;
@@ -175,7 +236,8 @@ export class Drone {
     if (!isFinitePoint(position)) {
       throw new RangeError("initial position must be finite");
     }
-    if (!(spec.horizontalSpeed > 0 && spec.verticalSpeed > 0)) {
+    const speeds = [spec.horizontalSpeed, spec.verticalSpeed, spec.yawRate, spec.gimbalRate];
+    if (!speeds.every((speed) => speed > 0)) {
       throw new RangeError("drone speeds must be positive");
     }
     assertBatterySpec(spec.battery);
@@ -204,22 +266,30 @@ export class Drone {
       groundVelocity: this.#groundVelocity,
       target: this.#target,
       targetAltitude: this.#targetAltitude,
+      heading: this.#heading,
+      gimbalPitch: this.#gimbalPitch,
       home: this.home,
       energyWh: this.#energyWh,
       batteryFraction: this.#energyWh / this.spec.battery.capacityWh,
+      manual: this.#flewManually,
       emergency: this.#emergency,
       missionLost: this.#missionLost,
     };
   }
 
-  /** True when the drone has nothing left to do: on the ground, or hovering at its target. */
+  /**
+   * True when the drone has nothing left to do: on the ground, or hovering at its target
+   * with the nose and the camera where they were asked to be.
+   */
   isIdle(): boolean {
     return (
       this.#state === "landed" ||
       (this.#state === "flying" &&
         this.#emergency === "none" &&
         samePoint(this.#position, this.#target) &&
-        this.#altitude === this.#targetAltitude)
+        this.#altitude === this.#targetAltitude &&
+        this.#heading === this.#targetHeading &&
+        this.#gimbalPitch === this.#targetGimbalPitch)
     );
   }
 
@@ -262,7 +332,33 @@ export class Drone {
       this.#targetAltitude,
     );
     if (this.#energyWh < need) return this.#batteryLow(need);
-    this.#target = { x: target.x, y: target.y };
+    this.#setTarget(target);
+    return OK;
+  }
+
+  /** Turn the nose while hovering or flying. A later goTo turns it toward its target. */
+  setHeading(degrees: number): CommandResult {
+    if (this.#emergency !== "none") return this.#inEmergency();
+    if (this.#state !== "flying") {
+      return fail("INVALID_STATE", `cannot turn while ${this.#state}`);
+    }
+    if (!Number.isFinite(degrees)) {
+      return fail("INVALID_ARGUMENT", "heading must be a finite number of degrees");
+    }
+    this.#targetHeading = normalizeHeading(degrees);
+    return OK;
+  }
+
+  /** Tilt the camera, from 0 (horizon) to -90 (straight down). */
+  setGimbal(pitch: number): CommandResult {
+    if (this.#emergency !== "none") return this.#inEmergency();
+    if (this.#state !== "flying") {
+      return fail("INVALID_STATE", `cannot move the camera while ${this.#state}`);
+    }
+    if (!(pitch >= -90 && pitch <= 0)) {
+      return fail("INVALID_ARGUMENT", "gimbal pitch must be between -90 (down) and 0 (horizon)");
+    }
+    this.#targetGimbalPitch = pitch;
     return OK;
   }
 
@@ -281,6 +377,23 @@ export class Drone {
     );
     if (this.#energyWh < need) return this.#batteryLow(need);
     this.#targetAltitude = altitude;
+    return OK;
+  }
+
+  /**
+   * Fly by hand during the next step. It cancels a goTo in progress. It lasts one step, so
+   * if the inputs stop coming, the drone stops and hovers.
+   */
+  flyManually(input: ManualInput): CommandResult {
+    if (this.#emergency !== "none") return this.#inEmergency();
+    if (this.#state !== "flying") {
+      return fail("INVALID_STATE", `cannot fly manually while ${this.#state}`);
+    }
+    const { velocity, climbRate, yawRate, gimbalRate } = input;
+    if (![velocity.x, velocity.y, climbRate, yawRate, gimbalRate].every(Number.isFinite)) {
+      return fail("INVALID_ARGUMENT", "manual input must be finite");
+    }
+    this.#manual = input;
     return OK;
   }
 
@@ -322,6 +435,7 @@ export class Drone {
     this.#lastWind = wind;
 
     if (this.#state === "landed") {
+      this.#flewManually = false;
       this.#airVelocity = ZERO;
       this.#groundVelocity = ZERO;
       return events;
@@ -333,8 +447,22 @@ export class Drone {
     }
 
     const altitudeBefore = this.#altitude;
+    const manual = this.#state === "flying" ? this.#manual : undefined;
+    this.#manual = undefined;
+    this.#flewManually = manual !== undefined;
+    if (manual !== undefined) this.#aimManually(manual, dt);
     this.#altitude = approach(this.#altitude, this.#targetAltitude, this.spec.verticalSpeed * dt);
-    this.#moveHorizontally(dt, wind);
+    if (manual !== undefined && norm(manual.velocity) > 0) {
+      this.#moveManually(manual.velocity, dt, wind);
+    } else {
+      this.#moveHorizontally(dt, wind);
+    }
+    this.#heading = turnToward(this.#heading, this.#targetHeading, this.spec.yawRate * dt);
+    this.#gimbalPitch = approach(
+      this.#gimbalPitch,
+      this.#targetGimbalPitch,
+      this.spec.gimbalRate * dt,
+    );
 
     const climbRate = (this.#altitude - altitudeBefore) / dt;
     const power = powerW(this.spec.battery, norm(this.#airVelocity), climbRate);
@@ -419,7 +547,7 @@ export class Drone {
     this.#emergency = "return_home";
     this.#state = "flying";
     this.#targetAltitude = this.#altitude;
-    this.#target = first ?? this.home;
+    this.#setTarget(first ?? this.home);
     this.#rthWaypoints = rest;
     events.push({ type: "rth_started", energyWh: this.#energyWh, requiredWh });
   }
@@ -430,7 +558,7 @@ export class Drone {
     if (!samePoint(this.#position, this.#target)) return;
     const next = this.#rthWaypoints.shift();
     if (next !== undefined) {
-      this.#target = next;
+      this.#setTarget(next);
     } else {
       this.#state = "landing";
       this.#targetAltitude = 0;
@@ -472,6 +600,42 @@ export class Drone {
   }
 
   // --- kinematics ---
+
+  /** Fly to a point, nose first. */
+  #setTarget(target: Vec2): void {
+    this.#target = { x: target.x, y: target.y };
+    if (!samePoint(this.#position, this.#target)) {
+      this.#targetHeading = headingTo(this.#position, this.#target);
+    }
+  }
+
+  /** Turn rates into targets that are reached within this very step. */
+  #aimManually({ climbRate, yawRate, gimbalRate }: ManualInput, dt: number): void {
+    this.#target = this.#position;
+    this.#targetAltitude = Math.max(0, this.#altitude + climbRate * dt);
+    this.#targetHeading = normalizeHeading(this.#heading + yawRate * dt);
+    this.#targetGimbalPitch = Math.min(0, Math.max(-90, this.#gimbalPitch + gimbalRate * dt));
+  }
+
+  #moveManually(velocity: Vec2, dt: number, wind: Vec2): void {
+    const airspeed = this.spec.horizontalSpeed;
+    const speed = norm(velocity);
+    const u = scale(velocity, 1 / speed);
+    const reachable = maxTrackSpeed(u, wind, airspeed);
+    if (reachable === undefined) {
+      const pushed = pushedByWind(wind, airspeed);
+      this.#airVelocity = pushed.air;
+      this.#groundVelocity = pushed.ground;
+    } else {
+      this.#groundVelocity = scale(u, Math.min(speed, reachable));
+      this.#airVelocity = sub2(this.#groundVelocity, wind);
+    }
+    this.#position = {
+      x: this.#position.x + this.#groundVelocity.x * dt,
+      y: this.#position.y + this.#groundVelocity.y * dt,
+    };
+    this.#target = this.#position;
+  }
 
   #moveHorizontally(dt: number, wind: Vec2): void {
     const airspeed = this.spec.horizontalSpeed;

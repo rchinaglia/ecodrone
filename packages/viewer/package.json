@@ -1,0 +1,15 @@
+{
+  "name": "@ecodrone/viewer",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Minimal Three.js viewer for EcoDrone missions.",
+  "license": "MIT",
+  "dependencies": {
+    "@ecodrone/core": "workspace:*",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.188.0"
+  }
+}
