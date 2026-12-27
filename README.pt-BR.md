@@ -111,7 +111,7 @@ Doze missões como "Conte os jacarés do setor B", com respostas de 0 a 40 anima
 | Conta em dobro: soma todas as detecções   | 5,9                  | 10,1                   | 0                  | 100%          |
 | Descuidado: deixa o drone no ar           | 8,6                  | 5,0                    | 0                  | 0%            |
 
-**O primeiro modelo real** foi um gratuito, o `nvidia/nemotron-3.5-lightning:free`. Ele concluiu as seis primeiras missões do conjunto e respondeu **zero animais em todas** (erro médio de 8,8), porque suas poucas fotos cobriram cerca de 1% de cada setor, contra 97% do roteiro de referência. Pedir que voltasse à base e dissesse quanto tinha visto melhorou o relato, mas não a varredura: ele voltou em 5 de 6 missões, em vez de nenhuma, e continuou sem contar nada. Num dos voos ele afirmou ter coberto 18%, e o rastro mostra 2,5%. É um modelo gratuito e um voo por missão, então isso é um ponto de partida, e não um ranking: [detalhes e limites](docs/results/free-models.md) (em inglês).
+**O primeiro modelo real** foi um gratuito, o `nvidia/nemotron-3.5-lightning:free`. Ele concluiu as doze missões, não violou nenhuma regra e sempre voltou à base, mas fotografou só 1,5% de cada setor, em média, contra 97% do roteiro de referência. Seu erro médio é 9,5, quase o mesmo de responder sempre zero (9,9). Ele acertou os três setores vazios depois de ver no máximo 2,1% deles, e quase sempre afirmou ter visto mais do que viu. É um modelo gratuito e um voo por missão, então isso é um ponto de partida, e não um ranking: [detalhes e limites](docs/results/free-models.md) (em inglês).
 
 **O que isso já ensinou:**
 
@@ -134,7 +134,7 @@ pnpm evals --real --budget 1.20       # um modelo real: gasta créditos
 - O chão é plano, e as árvores não bloqueiam o drone nem a visão do sensor (um fator fixo por terreno faz esse papel).
 - Os animais ficam num setor só, evitam as zonas proibidas e não reagem ao drone.
 - O conjunto de avaliação é pequeno (doze missões), e duas multidões, de 40 e 25 animais, pesam muito no erro médio.
-- Até agora, só um modelo real, um gratuito, fez a avaliação, com um voo em cada uma das seis primeiras missões.
+- Até agora, só um modelo real, um gratuito, fez a avaliação, com um voo por missão no conjunto completo.
 - O tempo para enquanto o modelo pensa, então pairar nesse intervalo não gasta bateria.
 - O piloto humano vê a imagem ao vivo, e o agente recebe só a saída do detector.
 
